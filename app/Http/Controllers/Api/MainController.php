@@ -162,6 +162,20 @@ class MainController extends Controller
             return (new BaseController())->sendError('Validation Error.', $validator->errors(), '400');
         }
 
+        $alreadyApproved = Leave::where('emp_id', (string) $request->input('employee'))
+            ->where('status', 'Approved')
+            ->whereDate('leave_from', '<=', $request->input('todate'))
+            ->whereDate('leave_to', '>=', $request->input('fromdate'))
+            ->exists();
+
+        if ($alreadyApproved) {
+            return (new BaseController())->sendError(
+                'Validation Error.',
+                ['leave' => ['An approved leave already exists for the selected date(s).']],
+                '400'
+            );
+        }
+
         $to = \Carbon\Carbon::createFromFormat('Y-m-d', $request->fromdate);
         $from = \Carbon\Carbon::createFromFormat('Y-m-d', $request->todate);
         $diff_days = $to->diffInDays($from);
