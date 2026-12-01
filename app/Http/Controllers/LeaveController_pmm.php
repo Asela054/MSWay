@@ -53,6 +53,16 @@ class LeaveController_pmm extends Controller
             return response()->json(['errors' => $error->errors()->all()]);
         }
 
+        $alreadyApproved = Leave::where('emp_id', (string) $request->input('employee'))
+            ->where('status', 'Approved')
+            ->whereDate('leave_from', '<=', $request->input('todate'))
+            ->whereDate('leave_to', '>=', $request->input('fromdate'))
+            ->exists();
+
+        if ($alreadyApproved) {
+           return response()->json(['errors' => ['An approved leave already exists for the selected date(s).']]);
+        }
+
         $to = \Carbon\Carbon::createFromFormat('Y-m-d', $request->fromdate);
         $from = \Carbon\Carbon::createFromFormat('Y-m-d', $request->todate);
         $diff_days = $to->diffInDays($from);

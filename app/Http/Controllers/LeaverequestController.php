@@ -9,6 +9,7 @@ use App\Employee;
 use App\Helpers\EmployeeHelper;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
+use App\Leave;
 use App\LeaveRequest;
 use DB;
 use Yajra\Datatables\Datatables;
@@ -142,7 +143,17 @@ class LeaverequestController extends Controller
 
         }else{
 
-             $leaveRequest = new LeaveRequest();
+        $alreadyApproved = Leave::where('emp_id', (string) $employee)
+                ->where('status', 'Approved')
+                ->whereDate('leave_from', '<=', $todate)
+                ->whereDate('leave_to', '>=', $fromdate)
+                ->exists();
+
+            if ($alreadyApproved) {
+                return response()->json(['errors' => 'An approved leave already exists for the selected date(s).']);
+            }
+
+            $leaveRequest = new LeaveRequest();
             $leaveRequest->emp_id = $employee;
             $leaveRequest->from_date = $fromdate;
             $leaveRequest->to_date = $todate;
