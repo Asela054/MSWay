@@ -403,6 +403,7 @@ class EmployeeController extends Controller
         $work_category_id = $request->work_category_id;
         $leave_approve_person = $request->leave_approve_person;
         $ot_applicable = $request->ot_applicable;
+        $is_epf_applicable = $request->is_epf_applicable;
         $emergency_contact_person = $request->emergency_contact_person;
         $emergency_contact_tp = $request->emergency_contact_tp;
         $dsdivision = $request->dsdivision;
@@ -465,6 +466,7 @@ class EmployeeController extends Controller
         $employee->police_contactno = $policecontat;
         $employee->leave_approve_person = $leave_approve_person;
         $employee->ot_applicable = $ot_applicable;
+        $employee->is_epf_applicable = $is_epf_applicable;
         $employee->emp_work_telephone = $request->input('emp_work_telephone');
         $employee->tp1 = $request->input('telephone');
         $employee->emp_mobile = $request->input('emp_mobile');
@@ -515,6 +517,7 @@ class EmployeeController extends Controller
             'work_category_id'      => ['old' => $originalEmployee->work_category_id,       'new' => $work_category_id],
             'leave_approve_person'  => ['old' => $originalEmployee->leave_approve_person,   'new' => $leave_approve_person],
             'ot_applicable'          => ['old' => $originalEmployee->ot_applicable,           'new' => $ot_applicable],
+            'is_epf_applicable'     => ['old' => $originalEmployee->is_epf_applicable,        'new' => $is_epf_applicable],
             'hierarchy_id'          => ['old' => $originalEmployee->hierarchy_id,           'new' => $hierarchy_id],
             'financial_id'          => ['old' => $originalEmployee->financial_id,           'new' => $financial_id],
             'report_person_id'      => ['old' => $originalEmployee->report_person_id,       'new' => $employee_r],
@@ -688,6 +691,12 @@ class EmployeeController extends Controller
             $emp_id = $request->input('recordID');
             $resignationdate = $request->input('resignationdate');
             $resignationremark = $request->input('resignationremark');
+            $resignationtype = $request->input('resignationtype', '1'); // 1 = Normal, 2 = Black List
+
+        // Validate resignation type: must be 1 (Normal) or 2 (Black List)
+        if (!in_array($resignationtype, ['1', '2'])) {
+            $resignationtype = '1';
+        }
 
         $current_date_time = Carbon::now()->toDateTimeString();
 
@@ -700,7 +709,7 @@ class EmployeeController extends Controller
         $employee->update([
                 'resignation_date' =>  $resignationdate,
                 'resignation_remark' =>  $resignationremark,
-                'is_resigned' =>  '1',
+                'is_resigned' =>  $resignationtype,
                 'updated_at' => $current_date_time,
             ]);
 
@@ -984,6 +993,7 @@ class EmployeeController extends Controller
             'work_category_id'      => 'Work Category',
             'leave_approve_person'  => 'Leave Approver',
             'ot_applicable'         => 'OT Applicable',
+            'is_epf_applicable'     => 'EPF Applicable',
             'hierarchy_id'          => 'Hierarchy',
             'financial_id'          => 'Financial Category',
         ];
