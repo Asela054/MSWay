@@ -646,18 +646,32 @@
                 <div class="row">
                     <div class="col"> 
                         <div id="resignform_result"></div>
-                    <div class="form-group mb-1">
-                        <label class="small font-weight-bold text-dark">Resign Date</label>
-						<input type="date" class="form-control form-control-sm" id="resigndate" name="resigndate">
-                    </div>
+                        <div class="form-group mb-1">
+                            <label class="small font-weight-bold text-dark">Resignation Type</label>
+                            <br>
+                            <div class="form-check-inline">
+                                <label class="form-check-label">
+                                    <input type="radio" class="form-check-input is_resigned" name="is_resigned" id="is_resigned_1" value="1" checked>Normal
+                                </label>
+                            </div>
+                            <div class="form-check-inline">
+                                <label class="form-check-label">
+                                    <input type="radio" class="form-check-input is_resigned" name="is_resigned" id="is_resigned_2" value="2" >Black List
+                                </label>
+                            </div>
+                        </div>
+                        <div class="form-group mb-1">
+                            <label class="small font-weight-bold text-dark">Resign Date</label>
+                            <input type="date" class="form-control form-control-sm" id="resigndate" name="resigndate">
+                        </div>
 
-					<div class="form-group mb-1">
-						<label class="small font-weight-bold text-dark">Comment</label>
-						<textarea class="form-control form-control-sm" id="resignremark" name="resignremark"></textarea>
-                    </div>
-                    <div class="form-group mt-3">
-                        <button type="button" name="resign_button" id="resign_button" class="btn btn-primary btn-sm fa-pull-right px-4 resign_button"><i class="fas fa-plus"></i>&nbsp;Approve</button>
-                    </div>
+                        <div class="form-group mb-1">
+                            <label class="small font-weight-bold text-dark">Reason</label>
+                            <textarea class="form-control form-control-sm" id="resignremark" name="resignremark"></textarea>
+                        </div>
+                        <div class="form-group mt-3">
+                            <button type="button" name="resign_button" id="resign_button" class="btn btn-primary btn-sm fa-pull-right px-4 resign_button"><i class="fas fa-plus"></i>&nbsp;Approve</button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -1706,6 +1720,7 @@ $(document).ready(function () {
             if (r == true) {
                 var resignationdate = $('#resigndate').val();
                 var resignationremark = $('#resignremark').val();
+                var resignationtype = $('input[name="is_resigned"]:checked').val();
                 
                 $.ajaxSetup({
                     headers: {
@@ -1721,6 +1736,7 @@ $(document).ready(function () {
                         recordID: user_id,
                         resignationdate: resignationdate,
                         resignationremark: resignationremark,
+                        resignationtype: resignationtype,
                     },
                     beforeSend: function () {
                         // Optional: Show loading state
