@@ -249,6 +249,21 @@ class AttendancePolicyService
             return true;
         }
 
+        $punchTime = Carbon::parse($timestamp);
+
+        $alreadyExists = DB::table('attendances')
+            ->where('emp_id', $full_emp_id)
+            ->whereNull('deleted_at')
+            ->whereBetween('timestamp', [
+                $punchTime->copy()->subSeconds(59)->format('Y-m-d H:i:s'),
+                $punchTime->copy()->addSeconds(59)->format('Y-m-d H:i:s'),
+            ])
+            ->exists();
+
+        if ($alreadyExists) {
+            return true;
+        }
+
         $lastAttendance = DB::table('attendances')
             ->where('emp_id', $full_emp_id)
             ->where('date', $attendance_date)
