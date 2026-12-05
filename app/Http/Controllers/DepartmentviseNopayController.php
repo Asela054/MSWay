@@ -122,6 +122,7 @@ class DepartmentviseNopayController extends Controller
         $dataarry = $request->input('dataarry');
         $leavedate =  $request->input('from_date');
         $leavetype =  $request->input('leavetype');
+        $half_short = $request->input('half_short');
 
         $current_date_time = Carbon::now()->toDateTimeString();
 
@@ -138,17 +139,14 @@ class DepartmentviseNopayController extends Controller
                 ->select('job_categories.is_sat_ot_type_as_act')
                 ->first();
 
+            $no_of_days = !empty($half_short) ? (float) $half_short : 1;
+
             $isSaturday = Carbon::parse($emp_date)->isSaturday();
 
-            if ($isSaturday && $jobcategory->is_sat_ot_type_as_act == 2) {
-                $saturdaynodays = '1';
-            } else if ($isSaturday && $jobcategory->is_sat_ot_type_as_act == 1) { 
-                $saturdaynodays = '0.5';
-            }else {
-                $saturdaynodays = '1';
+            if ($isSaturday && $jobcategory && $jobcategory->is_sat_ot_type_as_act == 1) {
+                $no_of_days = min($no_of_days, 0.5);
             }
 
-            $no_of_days = $isSaturday ? $saturdaynodays : '1'; 
 
             $leave = Leave::where('emp_id', $empid)
               ->where('leave_type', $leavetype)
