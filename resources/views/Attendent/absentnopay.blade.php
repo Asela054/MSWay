@@ -93,13 +93,13 @@
                             </li>
                             <li class="mb-2">
                                 <div class="col-md-12">
-                                    <label class="small font-weight-bolder text-dark">Date</label>
+                                    <label class="small font-weight-bolder text-dark">From Date</label>
                                     <input type="date" id="from_date" name="from_date" class="form-control form-control-sm"placeholder="yyyy-mm-dd">
                                 </div>
                             </li>
                             <li class="mb-2">
                                 <div class="col-md-12">
-                                    <label class="small font-weight-bolder text-dark">Date</label>
+                                    <label class="small font-weight-bolder text-dark">To Date</label>
                                     <input type="date" id="to_date" name="to_date" class="form-control form-control-sm"placeholder="yyyy-mm-dd">
                                 </div>
                             </li>
@@ -136,13 +136,23 @@
                                 <div class="form-group mb-1">
                                     <div class="col-12">
                                          <label class="small font-weight-bolder text-dark">Leave Type</label>
-                                            <select name="leavetype" id="leavetype" class="form-control form-control-sm">
+                                            <select name="leavetype" id="leavetype" class="form-control form-control-sm" required>
                                                 <option value="">Select Leave Type</option>
                                                     @foreach ($leavetype as $type){
                                                         <option value="{{$type->id}}" >{{$type->leave_type}}</option>
                                                     }  
                                                     @endforeach
                                             </select>
+                                    </div>
+                                    <div class="col-sm-12 col-md-12">
+                                        <label class="small font-weight-bolder text-dark">Half Day/ Short <span
+                                                id="half_short_span"></span> </label>
+                                        <select name="half_short" id="half_short" class="form-control form-control-sm"required>
+                                            <option value="0.00">Select</option>
+                                            <option value="0.25">Short Leave</option>
+                                            <option value="0.5">Half Day</option>
+                                            <option value="1.00">Full Day</option>
+                                        </select>
                                     </div>
                                 </div>
                             </form>
@@ -292,84 +302,6 @@
 
         var selectedRowIdsapprove = [];
 
-        // $('#approve').click(async function () {
-        //     var r = await Otherconfirmation("You want to Approve this ? ");
-        //     if (r == true) {
-        //          selectedRowIdsapprove = [];
-        //             $('#dataTable tbody .selectCheck:checked').each(function () {
-        //                 var rowData = $('#dataTable').DataTable().row($(this).closest('tr')).data();
-        //                 if (rowData) {
-        //                     selectedRowIdsapprove.push({
-        //                         empid: rowData[1],
-        //                         emp_name: rowData[2], 
-        //                         emp_autoid: rowData[3],
-        //                     });
-        //                 }
-        //             });
-
-        //             if (selectedRowIdsapprove.length > 0) {
-        //              console.log(selectedRowIdsapprove);
-        //                 $.ajaxSetup({
-        //                     headers: {
-        //                         'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
-        //                     }
-        //                 })
-
-        //                 var from_date = $('#from_date').val();
-        //                 $.ajax({
-        //                     url: '{!! route("applyabsentnopay") !!}',
-        //                     type: 'POST',
-        //                     dataType: "json",
-        //                     data: {
-        //                         dataarry: selectedRowIdsapprove,
-        //                         from_date:from_date
-        //                     },
-        //                     success: function (data) {
-
-        //                       if (data.errors) {
-        //                         const actionObj = {
-        //                             icon: 'fas fa-warning',
-        //                             title: '',
-        //                             message: 'Record Error',
-        //                             url: '',
-        //                             target: '_blank',
-        //                             type: 'danger'
-        //                         };
-        //                         const actionJSON = JSON.stringify(actionObj, null, 2);
-        //                         action(actionJSON);
-        //                     }
-        //                     if (data.success) {
-        //                         const actionObj = {
-        //                             icon: 'fas fa-save',
-        //                             title: '',
-        //                             message: data.success,
-        //                             url: '',
-        //                             target: '_blank',
-        //                             type: 'success'
-        //                         };
-        //                         const actionJSON = JSON.stringify(actionObj, null, 2);
-        //                         actionreload(actionJSON);
-        //                     }
-
-                            
-        //                     }
-        //                 })
-
-        //             } else {
-                        
-        //                 Swal.fire({
-        //                 position: "top-end",
-        //                 icon: 'warning',
-        //                 title: 'Select Rows to Final Approve!',
-        //                 showConfirmButton: false,
-        //                 timer: 2500
-        //                 });
-        //             }
-
-
-        //     }
-        // });
-
 
         $('#approve').click(async function () {
               var r = await Otherconfirmation("You want to Approve this ? ");
@@ -382,6 +314,8 @@
                       e.preventDefault();
                       var leavetype = $('#leavetype').val();
                       var from_date = $('#from_date').val();
+                      var to_date = $('#to_date').val();
+                      var half_short = $('#half_short').val();
 
                       if (leavetype == '') {
                           Swal.fire({
@@ -421,7 +355,9 @@
                                    data: {
                                         dataarry: selectedRowIdsapprove,
                                         from_date:from_date,
-                                        leavetype:leavetype
+                                        to_date:to_date,
+                                        leavetype:leavetype,
+                                        half_short:half_short
                                     },
                                   success: function (data) {
                                       if (data.errors) {
