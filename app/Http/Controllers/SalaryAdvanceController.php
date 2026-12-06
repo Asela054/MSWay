@@ -47,9 +47,10 @@ class SalaryAdvanceController extends Controller
             return response()->json(['errors' => $availableData['errors']]);
         }
 
+        $no_limit = !empty($availableData['no_limit']);
         $available_amount = $availableData['available_amount'] ?? 0;
 
-        if ($request->input('request_amount') > $available_amount) {
+        if (!$no_limit && $request->input('request_amount') > $available_amount) {
             return response()->json(['errors' => 'Amount exceeds the available advance limit of ' . $available_amount]);
         }
 
@@ -114,9 +115,10 @@ class SalaryAdvanceController extends Controller
             return response()->json(['errors' => $availableData['errors']]);
         }
 
+        $no_limit = !empty($availableData['no_limit']);
         $available_amount = $availableData['available_amount'] ?? 0;
 
-        if ($request->request_amount > $available_amount) {
+        if (!$no_limit && $request->request_amount > $available_amount) {
             return response()->json(['errors' => 'Amount exceeds the available advance limit of ' . $available_amount]);
         }
 
@@ -197,6 +199,11 @@ class SalaryAdvanceController extends Controller
                     'errors' => 'Minimum attendance of ' . $employee->salary_advance_min_date . ' day(s) not reached up to the selected date. Current attendance: ' . $attendedDays . ' day(s).'
                 ]);
             }
+        }
+
+        // Flexible amount: no limit on request amount
+        if ($employee->salary_advance_type == 3) {
+            return response()->json(['available_amount' => 0, 'no_limit' => true]);
         }
 
         // Get basic salary
@@ -315,6 +322,7 @@ class SalaryAdvanceController extends Controller
                     continue;
                 }
 
+                $no_limit         = !empty($availableData['no_limit']);
                 $available_amount = floatval($availableData['available_amount'] ?? 0);
 
                 if ($request_amount <= 0) {
@@ -322,7 +330,7 @@ class SalaryAdvanceController extends Controller
                     continue;
                 }
 
-                if ($request_amount > $available_amount) {
+                if (!$no_limit && $request_amount > $available_amount) {
                     $errors[] = 'Employee ' . $emp_id . ': Request amount exceeds available limit of ' . $available_amount . '.';
                     continue;
                 }
