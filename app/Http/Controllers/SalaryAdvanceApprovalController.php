@@ -19,7 +19,7 @@ class SalaryAdvanceApprovalController extends Controller
             return response()->json(['error' => 'UnAuthorized'], 401);
         }
 
-        $remunerations=DB::table('remunerations')->select('*')->where('remuneration_type', 'Deduction')->get();
+        $remunerations=DB::table('remunerations')->select('*')->where('remuneration_type', 'Deduction')->where('remuneration_cancel', '0')->get();
         return view('Payroll.salaryAdvance.salaryAdvance_approval', compact('remunerations'));
     }
 
