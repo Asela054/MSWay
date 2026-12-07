@@ -31,10 +31,10 @@
                     </div>
                 </div>
                 <div id="info_msg"></div>
-                <div id="past-roster-notice" class="alert alert-warning py-2 small d-none" role="alert">
+                {{-- <div id="past-roster-notice" class="alert alert-warning py-2 small d-none" role="alert">
                     <i class="fas fa-info-circle mr-1"></i>
                     <strong>Note:</strong> Rosters for previous dates cannot be changed.
-                </div>
+                </div> --}}
                 <form id="shiftForm">
                     <!-- <div class="center-block fix-width scroll-inner my-2"> -->
                         <div id="viewroster"></div>
@@ -75,6 +75,13 @@
                             <label class="small font-weight-bolder text-dark">Department</label>
                             <select name="department" id="department" class="form-control form-control-sm"
                                 required></select>
+                        </div>
+                    </li>
+                    <li class="mb-2">
+                        <div class="col-md-12">
+                            <label class="small font-weight-bolder text-dark">Employee</label>
+                            <select name="employee" id="employee" class="form-control form-control-sm">
+                            </select>
                         </div>
                     </li>
                     <li class="mb-2">
@@ -119,6 +126,7 @@
         let shiftOptions = [];
 
         let company = $('#company');
+        let employee = $('#employee');
 
         company.select2({
             placeholder: 'Select...',
@@ -156,11 +164,31 @@
             }
         });
 
+        employee.select2({
+                placeholder: 'Select...',
+                width: '100%',
+                allowClear: true,
+                ajax: {
+                    url: '{{url("employee_list_sel2")}}',
+                    dataType: 'json',
+                    data: function(params) {
+                        return {
+                            term: params.term || '',
+                            page: params.page || 1,
+                            company: company.val(),
+                            department: department.val(),
+                        }
+                    },
+                    cache: true
+                }
+            });
+
         // Load employees and generate table
         $('#formFilter').on('submit', function (event) {
             event.preventDefault();
             let departmentId = $('#department').val();
             let selectedMonth = $('#month').val();
+            let employee = $('#employee').val();
 
             closeOffcanvasSmoothly();
 
@@ -182,7 +210,8 @@
                         url: '{{ url("/get-employees-roster-info") }}',
                         data: {
                             department_id: departmentId,
-                            selectedMonth: selectedMonth
+                            selectedMonth: selectedMonth,
+                            employee_id: employee
                         },
                         success: function (data) {
                             Swal.close();
