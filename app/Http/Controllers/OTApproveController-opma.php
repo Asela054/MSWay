@@ -226,8 +226,8 @@ class OTApproveController extends Controller
                 }
 
                 // Window: shift start - 3h  ->  shift end + 5h (adjust to your policy)
-                $windowStart = $shiftStart->copy()->subHours(3);
-                $windowEnd   = $shiftEnd->copy()->addHours(5);
+                $windowStart = $shiftStart->copy()->subHours(2);
+                $windowEnd   = $shiftEnd->copy()->addHours(7);
 
                 // Next shift start ekata paradila nowenna cap karanna
                 if (isset($sorted_shifts[$index + 1])) {

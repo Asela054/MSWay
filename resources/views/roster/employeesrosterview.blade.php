@@ -201,46 +201,66 @@ $(document).ready(function() {
             
     }
 
-    function generateViewTable(month, rosterData = {}) {
-            const [year, monthNum] = month.split('-');
-            const daysInMonth = new Date(year, monthNum, 0).getDate();
+    let shiftDataTable = null;
 
-            const thead = document.querySelector('#shiftTable thead');
-            const tbody = document.querySelector('#shiftTable tbody');
-            thead.innerHTML = '';
-            tbody.innerHTML = '';
+function generateViewTable(month, rosterData = {}) {
+    const [year, monthNum] = month.split('-');
+    const daysInMonth = new Date(year, monthNum, 0).getDate();
 
-            // Header
-            let headerRow = `<tr><th>NO</th><th>NAME OF EMPLOYEE</th>`;
-            for (let d = 1; d <= daysInMonth; d++) {
-                headerRow += `<th>${d}</th>`;
-            }
-            headerRow += `</tr>`;
-            thead.innerHTML = headerRow;
-
-            // Rows
-            employees.forEach((emp) => {
-                let row = `<tr><td>${emp.id}</td><td class="name-col">${emp.fullname}</td>`;
-
-                for (let d = 1; d <= daysInMonth; d++) {
-                    const dayData = (rosterData[emp.id] && rosterData[emp.id][d]) || [];
-
-                    // dayData is now an array of shift ids
-                    const shiftIds = Array.isArray(dayData) ? dayData : [dayData];
-
-                    // Map each id to its code, filter out blanks, join with separator
-                    const shiftText = shiftIds
-                        .map(id => shiftCodeMap[id] || '')
-                        .filter(code => code !== '')
-                        .join(' / ');
-
-                    row += `<td>${shiftText}</td>`;
-                }
-
-                row += `</tr>`;
-                tbody.innerHTML += row;
-            });
+    // Old DataTable eka destroy karanna (nattam re-init error enawa)
+    if (shiftDataTable) {
+        shiftDataTable.destroy();
+        shiftDataTable = null;
     }
+
+    const thead = document.querySelector('#shiftTable thead');
+    const tbody = document.querySelector('#shiftTable tbody');
+    thead.innerHTML = '';
+    tbody.innerHTML = '';
+
+    // Header
+    let headerRow = '<tr><th>NO</th><th>NAME OF EMPLOYEE</th>';
+    for (let d = 1; d <= daysInMonth; d++) {
+        headerRow += '<th>' + d + '</th>';
+    }
+    headerRow += '</tr>';
+    thead.innerHTML = headerRow;
+
+    // Rows (innerHTML += loop eka wenuwata ekapara set karanawa - kipa gunayak fast)
+    let rowsHtml = '';
+    employees.forEach(function (emp) {
+        rowsHtml += '<tr><td>' + emp.id + '</td><td class="name-col">' + emp.fullname + '</td>';
+
+        for (let d = 1; d <= daysInMonth; d++) {
+            const dayData = (rosterData[emp.id] && rosterData[emp.id][d]) || [];
+            const shiftIds = Array.isArray(dayData) ? dayData : [dayData];
+
+            const shiftText = shiftIds
+                .map(function (id) { return shiftCodeMap[id] || ''; })
+                .filter(function (code) { return code !== ''; })
+                .join(' / ');
+
+            rowsHtml += '<td class="text-center">' + shiftText + '</td>';
+        }
+        rowsHtml += '</tr>';
+    });
+    tbody.innerHTML = rowsHtml;
+
+    // DataTable initialize
+    // DataTable initialize
+    shiftDataTable = $('#shiftTable').DataTable({
+        scrollX: true,
+        paging: true,
+        pageLength: 25,
+        lengthMenu: [[10, 25, 50, 100, -1], [10, 25, 50, 100, 'All']],
+        ordering: false,
+        searching: true,      // default search box eka (table eke udin dakunu paththe)
+        autoWidth: false,
+        fixedColumns: {
+            leftColumns: 2
+        }
+    });
+}
 
 
      // Handle form submit for colne

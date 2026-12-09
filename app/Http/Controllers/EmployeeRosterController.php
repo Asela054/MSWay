@@ -132,6 +132,7 @@ class EmployeeRosterController extends Controller
 
         $departmentId  = $request->get('department_id');
         $selectedMonth = $request->get('selectedMonth');
+        $employee_id = $request->get('employee_id');
 
         // Parse once, reuse
         $date         = Carbon::parse($selectedMonth);
@@ -155,11 +156,14 @@ class EmployeeRosterController extends Controller
         }
 
         // Get employee IDs for this department first
-        $employees = Employee::where('emp_department', $departmentId)
-            ->where('deleted', 0)
-            ->where('is_resigned', 0)
-            ->select('emp_id AS id', 'emp_name_with_initial AS fullname', 'calling_name AS callingname')
-            ->get();
+            $employees = Employee::where('emp_department', $departmentId)
+                ->where('deleted', 0)
+                ->where('is_resigned', 0)
+                ->when(!empty($employee_id), function ($query) use ($employee_id) {
+                    $query->where('emp_id', $employee_id);
+                })
+                ->select('emp_id AS id', 'emp_name_with_initial AS fullname', 'calling_name AS callingname')
+                ->get();
 
         $employeeIds = $employees->pluck('id')->toArray();
 

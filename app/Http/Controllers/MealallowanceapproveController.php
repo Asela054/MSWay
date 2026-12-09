@@ -173,7 +173,7 @@ class MealallowanceapproveController extends Controller
                     ->where('emp_id', $empId)
                     ->whereBetween('leave_from', [$firstDate, $lastDate])
                     ->where('status', 'Approved')
-                    ->whereNotIn('leave_type', ['7', '1'])
+                    ->whereNotIn('leave_type', ['7', '6'])
                     ->first();
                 $totalLeaveDays = $leavecount->total_days;
                 

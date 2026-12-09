@@ -127,9 +127,9 @@ class EmployeeRosterDetailsController extends Controller
                 $workDate = $row['work_date'];
 
                 // Skip previous dates, they cannot be changed
-                if (Carbon::parse($workDate)->toDateString() < $today) {
-                    continue;
-                }
+                // if (Carbon::parse($workDate)->toDateString() < $today) {
+                //     continue;
+                // }
 
                 if (is_null($row['shift_id'])) {
                     // Sentinel: user removed all shifts for this emp+date
