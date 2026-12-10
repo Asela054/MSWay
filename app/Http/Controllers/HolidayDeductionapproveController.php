@@ -236,7 +236,7 @@ class HolidayDeductionapproveController extends Controller
             $remunerationid = $row['remuneration_id'];
 
 
-            if( $totalamount != 0){
+            if( $monthlyremain != 0){
 
                 $allowance = DB::table('holiday_deductions_approved')
                 ->where('emp_id', $empid)
@@ -319,7 +319,7 @@ class HolidayDeductionapproveController extends Controller
                     ->where('emp_payslip_no', $newpaylispno)
                     ->where('remuneration_id', $remunerationid)
                     ->first();
-                    
+
                     if($termpaymentcheck){
                         DB::table('employee_term_payments')
                         ->where('id', $termpaymentcheck->id)
