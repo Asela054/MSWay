@@ -145,12 +145,12 @@ if ($userId) {
     
     if (!empty($companyIds)) {
         $companyIdsList = implode(',', array_map('intval', $companyIds));
-        $extraWhere .= " AND `employees`.`emp_company` IN ($companyIdsList)";
+        $extraWhere .= " AND `emp`.`emp_company` IN ($companyIdsList)";
     }
 
 	 if (!empty($branchIds)) {
         $branchIdsList = implode(',', array_map('intval', $branchIds));
-        $extraWhere .= " AND `employees`.`emp_location` IN ($branchIdsList)";
+        $extraWhere .= " AND `emp`.`emp_location` IN ($branchIdsList)";
     }
 	
 
