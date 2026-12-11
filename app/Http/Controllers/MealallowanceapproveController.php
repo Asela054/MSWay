@@ -146,8 +146,7 @@ class MealallowanceapproveController extends Controller
                     }
 
                 }
-                
-                
+            
                 //check meal allowance approved on given date range
                 // $approvedallowance = DB::table('meal_allowances_approved')
                 //     ->where('emp_id', $empId)
@@ -332,7 +331,7 @@ class MealallowanceapproveController extends Controller
                             $allowanceamount = $totalamount;
 
                      }else{
-                        $dayallowanceamount = $allowanceamount / $workingDays;
+                        $dayallowanceamount = $workingDays > 0 ? ($allowanceamount / $workingDays) : 0;
                         $workallawanceamount = $totalWorkingDays * $dayallowanceamount;
                         // Using Query Builder
                         $avgCompletionPercentage = DB::table('opma_daily_production_summary')
@@ -343,12 +342,19 @@ class MealallowanceapproveController extends Controller
                             ->whereBetween('date', [$firstDate, $lastDate])
                             ->value('avg_completion_percentage');
 
-                        $monthlyremain = ($avgCompletionPercentage / 100) * $workallawanceamount;
-                        $totalamount = $workallawanceamount - $monthlyremain;
-                        $allowanceamount = round($workallawanceamount, 2);
-                     }
+                        if (empty($avgCompletionPercentage) || (float) $avgCompletionPercentage <= 0) {
+                                $totalamount   = $workallawanceamount;
+                                $monthlyremain = $totalamount;
+                            } else {
+                                $monthlyremain = ($avgCompletionPercentage / 100) * $workallawanceamount;
+                                $totalamount   = $workallawanceamount - $monthlyremain;
+                            }
 
-            
+                            $monthlyremain   = round($monthlyremain, 2);
+                            $totalamount     = round($totalamount, 2);
+                            $allowanceamount = round($workallawanceamount, 2);
+
+                     }
                     
                 }
                 else if($allowancetype==5){
@@ -364,7 +370,7 @@ class MealallowanceapproveController extends Controller
                                     ->whereRaw('DATE(a.date) = erd.work_date')
                                     ->whereNull('a.deleted_at'); 
                             })
-                            ->whereNotExists(function ($query) use ($empId) {
+                            ->whereExists(function ($query) use ($empId) {
                                 $query->select(DB::raw(1))
                                     ->from('opma_daily_approval_summary as das')
                                     ->whereRaw('das.emp_id = erd.emp_id')
@@ -372,14 +378,13 @@ class MealallowanceapproveController extends Controller
                                      ->whereNotNull('das.daily_target')
                                     ->whereNotNull('das.daily_produce')
                                     ->whereNotNull('das.daily_average')
-                                    ->where('das.daily_average', '>=', 60);
+                                    ->where('das.daily_average', '>=', 50);
                             })
                             ->count();
 
                         $totalWorkingDays = $count;
                         $totalamount = $count * $allowanceamount;
                         $monthlyremain = $totalamount;
-                   
                 }
                 else{//Daily or monthly salary adjustment deductions
                     if($remunerationtype == 21){

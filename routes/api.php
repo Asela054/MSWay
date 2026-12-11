@@ -158,6 +158,7 @@ Route::post('v1/UpdateLeave', ['uses' => '\App\Http\Controllers\Api\MainControll
 //agroventures api list for attendance and company list
 Route::get('ListCompany', ['uses' => '\App\Http\Controllers\Api\Agro_Ventures\ApiAgoventuresController@Getcompanylist', 'as' => 'ListCompany']);
 Route::post('ListAttendance', ['uses' => '\App\Http\Controllers\Api\Agro_Ventures\ApiAgoventuresController@attendance_list_for_month_edit', 'as' => 'ListAttendance']);
+Route::post('ListCompanyEmployees', ['uses' => '\App\Http\Controllers\Api\Agro_Ventures\ApiAgoventuresController@GetCompanyemployees', 'as' => 'ListCompanyEmployees']);
 
 //employee calendar / schedule api list
 Route::get('ListSchedule', ['uses' => '\App\Http\Controllers\Api\ActivityManagement\CalanderAPIController@GetScheduleList', 'as' => 'ListSchedule']);
