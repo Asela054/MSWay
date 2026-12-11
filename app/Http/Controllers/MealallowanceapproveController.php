@@ -378,7 +378,7 @@ class MealallowanceapproveController extends Controller
                                      ->whereNotNull('das.daily_target')
                                     ->whereNotNull('das.daily_produce')
                                     ->whereNotNull('das.daily_average')
-                                    ->where('das.daily_average', '>=', 60);
+                                    ->where('das.daily_average', '>=', 50);
                             })
                             ->count();
 

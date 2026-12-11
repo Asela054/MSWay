@@ -1,7 +1,7 @@
 <?php return array (
   'app-12092024' => 
   array (
-    'name' => 'Laravel',
+    'name' => 'OpmaHRM',
     'env' => 'production',
     'debug' => true,
     'url' => 'http://localhost/Msway_Logistic/',
@@ -95,7 +95,7 @@
   ),
   'app' => 
   array (
-    'name' => 'Laravel',
+    'name' => 'OpmaHRM',
     'env' => 'production',
     'debug' => true,
     'url' => 'http://localhost/Msway_Logistic/',
@@ -562,7 +562,7 @@
       'sqlite' => 
       array (
         'driver' => 'sqlite',
-        'database' => 'erav_jayafarm_v3',
+        'database' => 'erav_opma',
         'prefix' => '',
       ),
       'mysql' => 
@@ -570,7 +570,7 @@
         'driver' => 'mysql',
         'host' => '127.0.0.1',
         'port' => '3306',
-        'database' => 'erav_jayafarm_v3',
+        'database' => 'erav_opma',
         'username' => 'root',
         'password' => '',
         'unix_socket' => '',
@@ -585,7 +585,7 @@
         'driver' => 'pgsql',
         'host' => '127.0.0.1',
         'port' => '3306',
-        'database' => 'erav_jayafarm_v3',
+        'database' => 'erav_opma',
         'username' => 'root',
         'password' => '',
         'charset' => 'utf8',
@@ -598,7 +598,7 @@
         'driver' => 'sqlsrv',
         'host' => '127.0.0.1',
         'port' => '3306',
-        'database' => 'erav_jayafarm_v3',
+        'database' => 'erav_opma',
         'username' => 'root',
         'password' => '',
         'charset' => 'utf8',
