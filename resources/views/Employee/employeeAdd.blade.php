@@ -1085,6 +1085,10 @@ $(document).ready(function () {
                     name: "calling_name", 
                     visible: false
                 },
+                {   data: "emp_etfno",
+                    name: "emp_etfno", 
+                    visible: false
+                },
             ],
             order: [[0, "asc"]],
             drawCallback: function(settings) {

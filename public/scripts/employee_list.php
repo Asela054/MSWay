@@ -35,7 +35,8 @@ $columns = array(
               $employee = (object)[
                   'emp_name_with_initial' => $row['emp_name_with_initial'],
                   'calling_name' => $row['calling_name'],
-                  'emp_id' => $row['emp_id']
+                  'emp_id' => $row['emp_id'],
+                  'emp_etfno' => $row['emp_etfno']
               ];
 
               return EmployeeHelper::getDisplayName($employee);
