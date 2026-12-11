@@ -185,7 +185,9 @@ class CommenGetrreordController extends Controller
             $query = DB::table('employees')
                 ->where(function($q) use ($term) {
                     $q->where('employees.calling_name', 'LIKE', '%' . $term . '%')
-                    ->orWhere('employees.emp_name_with_initial', 'LIKE', '%' . $term . '%');
+                    ->orWhere('employees.emp_name_with_initial', 'LIKE', '%' . $term . '%')
+                    ->orWhere('employees.emp_etfno', 'LIKE', '%' . $term . '%')
+                    ;
                 })
                 ->where('deleted', 0)
                 ->where('is_resigned', 0);
@@ -213,7 +215,7 @@ class CommenGetrreordController extends Controller
             $breeds = $query
                 ->select(
                     DB::raw('DISTINCT employees.emp_id as id'),
-                    DB::raw('CONCAT(employees.emp_name_with_initial, " - ", employees.calling_name) as text')
+                    DB::raw('CONCAT_WS(" - ", employees.emp_name_with_initial, employees.calling_name, employees.emp_etfno) as text')
                 )
                 ->orderBy('employees.emp_name_with_initial')
                 ->skip($offset)
@@ -319,7 +321,9 @@ class CommenGetrreordController extends Controller
                     ->leftjoin('employees', 'leave_request.emp_id', '=', 'employees.emp_id')
                     ->where(function($q) use ($term) {
                         $q->where('employees.calling_name', 'LIKE', '%' . $term . '%')
-                        ->orWhere('employees.emp_name_with_initial', 'LIKE', '%' . $term . '%');
+                        ->orWhere('employees.emp_name_with_initial', 'LIKE', '%' . $term . '%')
+                        ->orWhere('employees.emp_etfno', 'LIKE', '%' . $term . '%')
+                        ;
                     })
                     ->where('leave_request.status', 1)
                     ->where('leave_request.request_approve_status', 1)
@@ -335,7 +339,7 @@ class CommenGetrreordController extends Controller
             $breeds = $query
                 ->select(
                     DB::raw('DISTINCT employees.emp_id as id'),
-                    DB::raw('CONCAT(employees.emp_name_with_initial, " - ", employees.calling_name) as text')
+                    DB::raw('CONCAT_WS(" - ", employees.emp_name_with_initial, employees.calling_name, employees.emp_etfno) as text')
                 )
                 ->orderBy('employees.emp_name_with_initial')
                 ->skip($offset)
