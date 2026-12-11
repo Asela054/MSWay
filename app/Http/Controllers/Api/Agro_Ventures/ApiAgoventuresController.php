@@ -133,4 +133,33 @@ class ApiAgoventuresController extends Controller
         );
     }
 
+      public function GetCompanyemployees(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'company_id' => 'required',
+        ]);
+
+         if ($validator->fails()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Validation error',
+                    'data'    => $validator->errors(),
+                ], 422);
+            }
+
+        $company_id = $request->get('company_id');
+        
+        $employees = DB::table('employees')
+        ->select('*')
+        ->where('emp_company', $company_id)
+        ->where('deleted', 0)
+        ->get();
+
+        $data = array(
+            'employees' => $employees
+        );
+
+        return (new BaseController)->sendResponse($data, 'employees');
+    }
+
 }
