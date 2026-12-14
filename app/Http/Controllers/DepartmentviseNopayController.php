@@ -58,14 +58,22 @@ class DepartmentviseNopayController extends Controller
 
         $datareturn = [];
         
-        $query =  DB::table('employees')
-            ->select('emp_name_with_initial as emp_name','id as emp_autoid','emp_department','emp_id as empid','emp_location')
-            ->where('emp_department', '=', $department)
-            ->where('deleted', 0)
-            ->where('is_resigned', 0)
-            ->whereIn('emp_id', $accessibleEmployeeIds)
-            ->when(!empty($userBranchIds), function($q) use ($userBranchIds) {
-                return $q->whereIn('emp_location', $userBranchIds);
+         $query = DB::table('employees')
+            ->leftJoin('job_categories', 'job_categories.id', '=', 'employees.job_category_id')
+            ->select(
+                'employees.emp_name_with_initial as emp_name',
+                'employees.id as emp_autoid',
+                'employees.emp_department',
+                'employees.emp_id as empid',
+                'employees.emp_location',
+                'job_categories.is_sun_ot_type_as_act'
+            )
+            ->where('employees.emp_department', $department)
+            ->where('employees.deleted', 0)
+            ->where('employees.is_resigned', 0)
+            ->whereIn('employees.emp_id', $accessibleEmployeeIds)
+            ->when(!empty($userBranchIds), function ($q) use ($userBranchIds) {
+                return $q->whereIn('employees.emp_location', $userBranchIds);
             })
             ->get();
             
@@ -73,8 +81,13 @@ class DepartmentviseNopayController extends Controller
                 $empId = $row->empid;
                 $empName = $row->emp_name;
                 $empautoid = $row->emp_autoid;
+                $skipSunday = $row->is_sun_ot_type_as_act == 1;
                 
                 foreach ($period as $date) {
+                    // format('N'): 1 = Monday ... 7 = Sunday
+                    if ($skipSunday && $date->format('N') == 7) {
+                        continue;
+                    }
                     $firstDate = $date->format('Y-m-d');
 
                     $attendance = DB::table('attendances')
