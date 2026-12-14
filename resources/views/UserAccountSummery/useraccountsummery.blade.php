@@ -195,6 +195,7 @@
                                                 <li class="nav-item"><a class="nav-link text-center small px-3" href="#leaveapproval" role="tab" data-toggle="tab"><i class="fas fa-check-double d-block mb-1"></i>Approval</a></li>
                                                 <li class="nav-item"><a class="nav-link text-center small px-3" href="#salaryadvance" role="tab" data-toggle="tab"><i class="fas fa-money-bill d-block mb-1"></i>Advance</a></li>
                                                 <li class="nav-item"><a class="nav-link text-center small px-3" href="#salaryslip" role="tab" data-toggle="tab"><i class="fas fa-receipt d-block mb-1"></i>Payslip</a></li>
+                                                {{--<li class="nav-item"><a class="nav-link text-center small px-3" href="#production" role="tab" data-toggle="tab"><i class="fa-light fa-ballot-check d-block mb-1"></i>My Jobs</a></li>--}}
                                                 <li class="nav-item"><a class="nav-link text-center small px-3" href="#markattendance" role="tab" data-toggle="tab"><i class="fas fa-clock d-block mb-1"></i>Clock</a></li>
                                                 <li class="nav-item"><a class="nav-link text-center small px-3" href="#attendancetimesheet" role="tab" data-toggle="tab"><i class="fas fa-file-contract d-block mb-1"></i>Timesheet</a></li>
                                             </ul>
@@ -3065,6 +3066,7 @@
 
 
     // LEAVE APPROVAL TAB
+    var isOpmaHRM = {{ config('app.name') == 'OpmaHRM' ? 'true' : 'false' }};
 
     function load_leave_approval_dt(approverEmpId) {
         if ($.fn.DataTable.isDataTable('#leaveapprovaltable')) {
@@ -3086,8 +3088,8 @@
                 url: scripturl + '/user_leave_approve_list.php',
                 type: 'POST',
                 // Pass the logged-in user's emp_id as the approver filter.
-                // leave_approv_person / leave_approv_person_2 to match.
-                data: { approver: approverEmpId }
+                // leave_approv_person / leave_approv_person_2 / leave_approval_sequence to match.
+                data: { approver: approverEmpId, app_name: "{{ config('app.name') }}" }
             },
             columns: [
                 {
@@ -3129,6 +3131,20 @@
                     visible: !isMobile,
                     className: 'text-dark',
                     render: function(data, type, row) {
+                        var total = parseInt(row.approve_total) || 0;
+                        var level = parseInt(row.approve_level) || 0;
+
+                        if (isOpmaHRM && total > 0) {
+                            if (row.status === 'Rejected') {
+                                return '<i style="color:red" class="fas fa-times"></i>&nbsp;&nbsp;Rejected';
+                            }
+                            if (level > total) {
+                                return '<i style="color:green" class="fas fa-check"></i>&nbsp;&nbsp;All Approved';
+                            }
+                            var color = (level === 1) ? 'red' : '#f4a100';
+                            return '<i style="color:' + color + '" class="fas fa-level-up-alt"></i>&nbsp;&nbsp;Level ' + level + ' of ' + total;
+                        }
+
                         if (row.approve_01 == 1 && row.approve_02 == 0) {
                             return '<i style="color:#f4a100" class="fas fa-level-up-alt"></i>&nbsp;&nbsp;2nd Approval';
                         } else if (row.approve_01 == 1 && row.approve_02 == 1) {
@@ -3144,12 +3160,29 @@
                     className: 'text-right',
                     render: function(data, type, row) {
                         if (row.status === 'Pending' || row.status === 'Approved' || row.status === 'Rejected') {
+                            var total = parseInt(row.approve_total) || 0;
+                            var level = parseInt(row.approve_level) || 0;
+                            var viewBtn = '<button data-id="' + row.id + '" data-empid="' + row.emp_id + '" class="la_view btn btn-primary btn-sm" type="button" data-toggle="tooltip" title="View/Approve"><i class="fas fa-pencil-alt"></i></button>';
+
+                            if (isOpmaHRM && total > 0) {
+                                if (level > total || row.status === 'Rejected') {
+                                    return viewBtn;
+                                }
+                                var attrs = ' data-id="' + row.id + '" data-empid="' + row.emp_id + '" data-level="' + level + '" data-toggle="tooltip" title="Level ' + level + ' Approve"';
+                                if (level === 1) {
+                                    return '<button name="la_appL1"' + attrs + ' class="la_appL1 btn btn-danger btn-sm" type="button"><i class="fas fa-level-up-alt"></i></button>';
+                                } else if (level === 2) {
+                                    return '<button name="la_appL2"' + attrs + ' class="la_appL2 btn btn-warning btn-sm" type="button"><i class="fas fa-level-up-alt"></i></button>';
+                                }
+                                return '<button name="la_appLN"' + attrs + ' class="la_appLN btn btn-info btn-sm" type="button"><i class="fas fa-level-up-alt"></i></button>';
+                            }
+
                             if (row.approve_01 == 0) {
                                 return '<button name="la_appL1" data-id="' + row.id + '" data-empid="' + row.emp_id + '" class="la_appL1 btn btn-danger btn-sm" type="button"><i class="fas fa-level-up-alt"></i></button>';
                             } else if (row.approve_01 == 1 && row.approve_02 == 0) {
                                 return '<button name="la_appL2" data-id="' + row.id + '" data-empid="' + row.emp_id + '" class="la_appL2 btn btn-warning btn-sm" type="button"><i class="fas fa-level-up-alt"></i></button>';
                             } else {
-                                return '<button data-id="' + row.id + '" data-empid="' + row.emp_id + '" class="la_view btn btn-primary btn-sm" type="button" data-toggle="tooltip" title="View/Approve"><i class="fas fa-pencil-alt"></i></button>';
+                                return viewBtn;
                             }
                         }
                         return '';
@@ -3171,12 +3204,17 @@
     // Level 1 Approval
     $(document).on('click', '.la_appL1', function() {
         var rowData = $('#leaveapprovaltable').DataTable().row($(this).closest('tr')).data();
+        var seqTotal = rowData ? (parseInt(rowData.approve_total) || 0) : 0;
         var hasSecondApprover = rowData && rowData.leave_approv_person_2 && rowData.leave_approv_person_2 != '0';
         $('#la_id').val($(this).data('id'));
         $('#la_emp_id').val($(this).data('empid'));
-        // If there is no second approver, this Level-1 click is the final approval.
-        // Send app_level=2 so the controller treats it as final and sends the email.
-        $('#la_app_level').val(hasSecondApprover ? 1 : 2);
+        if (isOpmaHRM && seqTotal > 0) {
+            $('#la_app_level').val($(this).data('level') || 1);
+        } else {
+            // If there is no second approver, this Level-1 click is the final approval.
+            // Send app_level=2 so the controller treats it as final and sends the email.
+            $('#la_app_level').val(hasSecondApprover ? 1 : 2);
+        }
         $('input[name="la_status"]').prop('checked', false);
         $('#la_comment').val('');
         $('#la_form_result').html('');
@@ -3187,7 +3225,18 @@
     $(document).on('click', '.la_appL2', function() {
         $('#la_id').val($(this).data('id'));
         $('#la_emp_id').val($(this).data('empid'));
-        $('#la_app_level').val(2);
+        $('#la_app_level').val($(this).data('level') || 2);
+        $('input[name="la_status"]').prop('checked', false);
+        $('#la_comment').val('');
+        $('#la_form_result').html('');
+        $('#la_confirmModal').modal('show');
+    });
+
+    // Level 3+ Approval (sequence)
+    $(document).on('click', '.la_appLN', function() {
+        $('#la_id').val($(this).data('id'));
+        $('#la_emp_id').val($(this).data('empid'));
+        $('#la_app_level').val($(this).data('level'));
         $('input[name="la_status"]').prop('checked', false);
         $('#la_comment').val('');
         $('#la_form_result').html('');
@@ -3214,7 +3263,7 @@
         var comment   = $('#la_comment').val();
 
         $.ajax({
-            url: "{{ route('approvelupdate') }}",
+            url: "{{ route('user_approvelupdate') }}",
             type: 'POST',
             data: {
                 id:        id,
@@ -3271,8 +3320,14 @@
             var rowData = $('#leaveapprovaltable').DataTable().row($(this).closest('tr')).data();
             if (rowData) {
                 var appLevel = 1;
-                if (rowData.approve_01 == 1 && rowData.approve_02 == 0)  appLevel = 2;
-                else if (rowData.approve_01 == 1 && rowData.approve_02 == 1) appLevel = 3;
+                var seqTotal = parseInt(rowData.approve_total) || 0;
+                if (isOpmaHRM && seqTotal > 0) {
+                    appLevel = parseInt(rowData.approve_level) || 1;
+                } else if (rowData.approve_01 == 1 && rowData.approve_02 == 0) {
+                    appLevel = 2;
+                } else if (rowData.approve_01 == 1 && rowData.approve_02 == 1) {
+                    appLevel = 3;
+                }
                 selectedRows.push({
                     empid:    rowData.emp_id,
                     emp_name: rowData.employee_display,
@@ -3292,7 +3347,7 @@
 
         $.ajaxSetup({ headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') } });
         $.ajax({
-            url: '{!! route("leaveapprove_batch") !!}',
+            url: '{!! route("user_leaveapprove_batch") !!}',
             type: 'POST',
             dataType: 'json',
             data: { dataarry: selectedRows, comment: comment, status: status },
@@ -3306,6 +3361,10 @@
                 }
                 if (data.success) {
                     const obj = { icon: 'fas fa-save', title: '', message: data.success, url: '', target: '_blank', type: 'success' };
+                    action(JSON.stringify(obj));
+                }
+                if (data.sms_warning) {
+                    const obj = { icon: 'fas fa-warning', title: '', message: data.sms_warning, url: '', target: '_blank', type: 'warning' };
                     action(JSON.stringify(obj));
                 }
                 if (data.mails && data.mails.length) {
