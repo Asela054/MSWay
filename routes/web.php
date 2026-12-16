@@ -1263,6 +1263,8 @@ Route::post('/approvelatemintes' ,'LateminitesApprovelController@approvelatemin'
 
 // User account Details
 Route::get('useraccountsummery', 'UserAccountController@useraccountsummery_list')->name('useraccountsummery');
+Route::post('user_approvelupdate', 'LeaveUserController@approvelupdate')->name('user_approvelupdate');
+Route::post('user_leaveapprove_batch', 'LeaveUserController@leave_approve_batch')->name('user_leaveapprove_batch');
 Route::post('get_employee_monthlysummery', 'UserAccountController@get_employee_monthlysummery')->name('get_employee_monthlysummery');
 Route::get('user_leave_list',['uses' => 'UserAccountController@leave_list_dt', 'as' => 'user_leave_list']);
 Route::get('userlogininformation', 'UserAccountController@userlogininformation_list')->name('userlogininformation');

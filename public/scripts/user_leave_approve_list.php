@@ -27,6 +27,9 @@ $columns = array(
     array( 'db' => '`sub`.`approve_01`',           'dt' => 'approve_01',           'field' => 'approve_01' ),
     array( 'db' => '`sub`.`approve_02`',           'dt' => 'approve_02',           'field' => 'approve_02' ),
     array( 'db' => '`sub`.`leave_approv_person_2`','dt' => 'leave_approv_person_2','field' => 'leave_approv_person_2' ),
+    array( 'db' => '`sub`.`approve_level`',        'dt' => 'approve_level',        'field' => 'approve_level' ),
+    array( 'db' => '`sub`.`approve_total`',        'dt' => 'approve_total',        'field' => 'approve_total' ),
+    array( 'db' => '`sub`.`my_level`',             'dt' => 'my_level',             'field' => 'my_level' ),
     array('db' => '`sub`.`emp_id`', 'dt' => 'employee_display', 'field' => 'emp_id', 
           'formatter' => function($d, $row) {
               $employee = (object)[
@@ -41,6 +44,26 @@ $columns = array(
 );
 
 require('config.php');
+
+// Detect APP_NAME from .env (fallback to POST app_name if needed)
+$appName = '';
+$envFile = __DIR__ . '/../../.env';
+if (file_exists($envFile)) {
+    $lines = file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+    foreach ($lines as $line) {
+        $trimmed = trim($line);
+        if ($trimmed === '' || strpos($trimmed, '#') === 0) {
+            continue;
+        }
+        if (strpos($trimmed, 'APP_NAME=') === 0) {
+            $appName = trim(substr($trimmed, 9), " \t\n\r\0\x0B\"'");
+            break;
+        }
+    }
+}
+if ($appName === '' && !empty($_POST['app_name'])) {
+    $appName = trim($_POST['app_name']);
+}
 
 $sql_details = array(
     'user' => $db_username,
@@ -59,18 +82,50 @@ if (!empty($_POST['department'])) {
 }
 
 $approverMode = false;
+$approver = 0;
 if (!empty($_POST['approver'])) {
     $approverMode = true;
     $approver = intval($_POST['approver']);
 
-    // Mirror GetApplyLeavelist two-stage approval logic:
-    // Stage 1: logged-in user is the 1st approver and approve_01 not yet approved
-    // Stage 2: logged-in user is the 2nd approver, approve_01 already done, approve_02 not yet approved
-    $extraWhere .= " AND (
-        (`sub`.`leave_approv_person` = $approver AND (COALESCE(`sub`.`approve_01`, 0) != 1))
-        OR
-        (`sub`.`leave_approv_person_2` = $approver AND `sub`.`approve_01` = 1 AND (COALESCE(`sub`.`approve_02`, 0) != 1))
-    )";
+    if ($appName === 'OpmaHRM') {
+        // Mirror APILeaveapproveController::GetApplyLeavelist for OpmaHRM:
+        // 1) Sequence-based leaves: approve_total > 0, current user's sequence row is Pending,
+        //    and no earlier approval_level is still Pending.
+        // 2) Legacy leaves without sequence: approve_total IS NULL or 0, status = 'Pending',
+        //    and two-stage approve_01 / approve_02 logic.
+        $extraWhere .= " AND (
+            (
+                `sub`.`approve_total` > 0
+                AND `sub`.`las_approval_status` = 'Pending'
+                AND NOT EXISTS (
+                    SELECT 1
+                    FROM `leave_approval_sequence` AS `prev`
+                    WHERE `prev`.`leave_id` = `sub`.`id`
+                      AND `prev`.`approval_level` < `sub`.`my_level`
+                      AND `prev`.`approval_status` = 'Pending'
+                )
+            )
+            OR
+            (
+                (`sub`.`approve_total` IS NULL OR `sub`.`approve_total` = 0)
+                AND `sub`.`status` = 'Pending'
+                AND (
+                    (`sub`.`leave_approv_person` = $approver AND (COALESCE(`sub`.`approve_01`, 0) != 1))
+                    OR
+                    (`sub`.`leave_approv_person_2` = $approver AND `sub`.`approve_01` = 1 AND (COALESCE(`sub`.`approve_02`, 0) != 1))
+                )
+            )
+        )";
+    } else {
+        // Mirror GetApplyLeavelist two-stage approval logic:
+        // Stage 1: logged-in user is the 1st approver and approve_01 not yet approved
+        // Stage 2: logged-in user is the 2nd approver, approve_01 already done, approve_02 not yet approved
+        $extraWhere .= " AND (
+            (`sub`.`leave_approv_person` = $approver AND (COALESCE(`sub`.`approve_01`, 0) != 1))
+            OR
+            (`sub`.`leave_approv_person_2` = $approver AND `sub`.`approve_01` = 1 AND (COALESCE(`sub`.`approve_02`, 0) != 1))
+        )";
+    }
 }
 
 if (!empty($_POST['location'])) {
@@ -102,9 +157,16 @@ $joinQuery = "FROM (
         `leaves`.`reson`,
         `leaves`.`approve_01`,
         `leaves`.`approve_02`,
+        `leaves`.`approve_level`,
+        `leaves`.`approve_total`,
         `leaves`.`leave_approv_person`,
-        `leaves`.`leave_approv_person_2`
+        `leaves`.`leave_approv_person_2`,
+        `las`.`approval_level` AS `my_level`,
+        `las`.`approval_status` AS `las_approval_status`
     FROM `leaves`
+    LEFT JOIN `leave_approval_sequence` AS `las`
+        ON `las`.`leave_id` = `leaves`.`id`
+        AND `las`.`approver_emp_id` = $approver
     LEFT JOIN `leave_types` ON `leaves`.`leave_type` = `leave_types`.`id`
     LEFT JOIN `employees` AS `ec` ON `leaves`.`emp_covering` = `ec`.`emp_id`
     LEFT JOIN `employees` AS `e` ON `leaves`.`emp_id` = `e`.`emp_id`
