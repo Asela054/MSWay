@@ -572,6 +572,11 @@
                                                             <input type="radio" class="form-check-input salary_advance_type" name="salary_advance_type" id="salary_advance_type_2" value="2">Fixed Amount
                                                         </label>
                                                     </div>
+                                                    <div class="form-check-inline">
+                                                        <label class="form-check-label">
+                                                            <input type="radio" class="form-check-input salary_advance_type" name="salary_advance_type" id="salary_advance_type_3" value="3">Flexible Amount
+                                                        </label>
+                                                    </div>
                                                 </div>
                                             </div>
                                             <div class="form-row mb-2">
@@ -1255,6 +1260,10 @@ $(document).ready(function(){
                         $('#salary_advance_type_2').prop("checked", true);
                         $('.advance_value').css('display', 'block');
                         $('.advance_min_date').css('display', 'block');
+                    } else if (data.result.salary_advance_type == 3) {
+                        $('#salary_advance_type_3').prop("checked", true);
+                        $('.advance_value').css('display', 'none');
+                        $('.advance_min_date').css('display', 'block');
                     }
                     
                     $('#salary_advance_value').val(data.result.salary_advance_value);
@@ -1436,23 +1445,16 @@ $(document).ready(function(){
         if(val == 1 || val == 2){
             $('.advance_value').css('display', 'block');
             $('.advance_min_date').css('display', 'block');
-        }else{
+        } else if(val == 3){
+            $('.advance_value').css('display', 'none');
+            $('.advance_min_date').css('display', 'block');
+            $('#salary_advance_value').val(0);
+        } else {
             $('.advance_value').css('display', 'none');
             $('.advance_min_date').css('display', 'none');
-            $('#salary_advance_value').val(0).prop( "checked", true); 
-            $('<input>').attr({
-                type: 'hidden',
-                name: 'salary_advance_value',
-                value: 0
-            });
-            $('#salary_advance_min_date').val(0).prop( "checked", true);
-            $('<input>').attr({
-                type: 'hidden',
-                name: 'salary_advance_min_date',
-                value: 0
-            });
+            $('#salary_advance_value').val(0);
+            $('#salary_advance_min_date').val(0);
         }
-
     });
     
 });

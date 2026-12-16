@@ -432,6 +432,8 @@ $(document).ready(function () {
         }
     });
 
+    let noLimit = false;
+
     // Initialize employee dropdowns in modal
     let employee = $("#employee").select2({
         placeholder: 'Select Employees',
@@ -459,8 +461,14 @@ $(document).ready(function () {
                 url: '{{ url("SalaryAdvance/available-amount") }}/' + emp_id,
                 type: 'GET',
                 success: function (data) {
-                    $('#available_amount').val(data.available_amount);
-                    $('#request_amount').attr('max', data.available_amount);
+                    noLimit = !!data.no_limit;
+                    if (noLimit) {
+                        $('#available_amount').val('').attr('placeholder', 'No Limit');
+                        $('#request_amount').removeAttr('max');
+                    } else {
+                        $('#available_amount').val(data.available_amount).attr('placeholder', 'Available Amount');
+                        $('#request_amount').attr('max', data.available_amount);
+                    }
                 }
             });
         }
@@ -479,9 +487,10 @@ $(document).ready(function () {
     function fetchAvailableAmount() {
         var emp_id = $('#employee').val();
         var date   = $('#date').val();
-        $('#available_amount').val('');
+        $('#available_amount').val('').attr('placeholder', 'Available Amount');
         $('#request_amount').removeAttr('max');
         $('#date_error').text('');
+        noLimit = false;
 
         if (emp_id && date) {
             $.ajax({
@@ -493,6 +502,11 @@ $(document).ready(function () {
                         $('#available_amount').val(0);
                         $('#request_amount').attr('max', 0);
                         $('#date_error').text(data.errors);
+                    } else if (data.no_limit) {
+                        noLimit = true;
+                        $('#date_error').text('');
+                        $('#available_amount').val('').attr('placeholder', 'No Limit');
+                        $('#request_amount').removeAttr('max');
                     } else {
                         $('#date_error').text('');
                         $('#available_amount').val(data.available_amount);
@@ -629,6 +643,7 @@ $(document).ready(function () {
         $('#available_amount').val('');              
         $('#request_amount').removeAttr('max');             
         $('#formModal').modal('show');
+        noLimit = false;
     });
  
     $('#formTitle').on('submit', function(event){
@@ -639,9 +654,9 @@ $(document).ready(function () {
             return false;
         }
 
-        // Block submission if available request_amount is 0 or empty
+        // Block submission if available request_amount is 0 or empty (skipped for flexible type)
         var available = parseFloat($('#available_amount').val()) || 0;
-        if (available <= 0) {
+        if (!noLimit && available <= 0) {
             return false;
         }
 
@@ -719,17 +734,21 @@ $(document).ready(function () {
                         type: 'GET',
                         data: { date: data.result.date },
                         success: function (res) {
+                            noLimit = false;
                             if (res.errors) {
                                 $('#available_amount').val(0);
                                 $('#request_amount').attr('max', 0);
                                 $('#date_error').text(res.errors);
+                            } else if (res.no_limit) {
+                                noLimit = true;
+                                $('#date_error').text('');
+                                $('#available_amount').val('').attr('placeholder', 'No Limit');
+                                $('#request_amount').removeAttr('max');
                             } else {
                                 $('#date_error').text('');
                                 $('#available_amount').val(res.available_amount);
                                 $('#request_amount').attr('max', res.available_amount);
                             }
-                            // Set request_amount after available request_amount is ready
-                            $('#request_amount').val(data.result.request_amount);
                         }
                     });
 
@@ -970,8 +989,9 @@ $(document).ready(function () {
         if ($chk.is(':checked')) {
             // If already loaded, just re-enable inputs
             var existingVal = parseFloat($avail.data('value')) || 0;
-            if (existingVal > 0) {
-                $reqAmt.prop('disabled', false).attr('max', existingVal);
+            if (existingVal > 0 || $avail.data('nolimit')) {
+                $reqAmt.prop('disabled', false);
+                if (existingVal > 0) { $reqAmt.attr('max', existingVal); }
                 $remark.prop('disabled', false);
                 return;
             }
@@ -998,6 +1018,11 @@ $(document).ready(function () {
                             text: res.errors,
                             confirmButtonText: 'OK'
                         });
+                    } else if (res.no_limit) {
+                        $avail.text('No Limit');
+                        $avail.data('value', 0).data('nolimit', true);
+                        $reqAmt.prop('disabled', false).removeAttr('max').val('');
+                        $remark.prop('disabled', false);
                     } else {
                         var avail = parseFloat(res.available_amount) || 0;
                         $avail.text(avail.toFixed(2));
@@ -1051,6 +1076,7 @@ $(document).ready(function () {
         $('#dptemplistbody .dpt-emp-chk:checked').each(function () {
             var $row           = $(this).closest('tr');
             var emp_id         = $row.data('emp-id');
+            var no_limit         = $row.find('.avail-amt').data('nolimit') === true;
             var available_amount = parseFloat($row.find('.avail-amt').data('value')) || 0;
             var request_amount   = parseFloat($row.find('.dpt-request-amt').val()) || 0;
             var remark           = $row.find('.dpt-remark').val() || '';
@@ -1059,7 +1085,7 @@ $(document).ready(function () {
                 validationFail.push('Employee ' + emp_id + ': Please enter a request amount.');
                 return; // continue each
             }
-            if (request_amount > available_amount) {
+            if (!no_limit && request_amount > available_amount) {
                 validationFail.push('Employee ' + emp_id + ': Request amount exceeds available amount of ' + available_amount + '.');
                 return;
             }

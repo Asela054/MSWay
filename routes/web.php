@@ -2016,6 +2016,12 @@ Route::get('apLevel_list2', 'LeaveAprLevelController@apLevel_list2');
 Route::get('ApprovalLevel/department-hierarchy', 'LeaveAprLevelController@getDepartmentHierarchy')->name('ApprovalLevel.departmentHierarchy');
 /*-- End Leave approval levels----*/
 
+
+// Blacklist 
+Route::get('employee_blacklist', 'EmployeeBlackListController@index')->name('employee_blacklist');
+Route::post('removeBlacklistedEmp', 'EmployeeBlackListController@removeBlacklistedEmp')->name('removeBlacklistedEmp');
+
+
 Route::get('/clear-cache', function() {
     Artisan::call('cache:clear');
     Artisan::call('config:clear');

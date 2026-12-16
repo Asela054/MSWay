@@ -382,6 +382,22 @@
 												</label>
 											</div>
 										</div>
+										<div class="col-md-3 col-sm-6 col-12 mb-2">
+											<label class="small font-weight-bold text-dark">EPF Deducted From Salary</label>
+											<br>
+											<div class="form-check-inline">
+												<label class="form-check-label">
+													<input type="radio" class="form-check-input is_epf_applicable" name="is_epf_applicable" id="is_epf_applicable_0" value="0" 
+														{{ $employee->is_epf_applicable == 0 ? 'checked' : '' }}>No
+												</label>
+											</div>
+											<div class="form-check-inline">
+												<label class="form-check-label">
+													<input type="radio" class="form-check-input is_epf_applicable" name="is_epf_applicable" id="is_epf_applicable_1" value="1"
+														{{ $employee->is_epf_applicable == 1 ? 'checked' : '' }}>Yes
+												</label>
+											</div>
+										</div>
 									</div>
 								</div>
 							</div>

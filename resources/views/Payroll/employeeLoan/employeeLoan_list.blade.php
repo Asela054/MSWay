@@ -171,17 +171,17 @@
                         </div>
                         <div class="form-row mb-1">
                             <div class="col-12">
-                                <label class="font-weight-bolder small">Primary Loan Guarantor*</label>
+                                <label class="font-weight-bolder small">Primary Loan Guarantor</label>
                                 <label class="font-weight-bolder small" id="warinig_1"></label>
-                                <select name="employeegarentee" id="employee_f" class="form-control form-control-sm" required>
+                                <select name="employeegarentee" id="employee_f" class="form-control form-control-sm">
                                 </select>
                             </div>
                         </div>
                         <div class="form-row mb-1">
                             <div class="col-12">
-                                <label class="font-weight-bolder small">Secondary Loan Guarantor*</label>
+                                <label class="font-weight-bolder small">Secondary Loan Guarantor</label>
                                 <label class="font-weight-bolder small" id="warinig_2"></label>
-                                <select name="employee_secondgarentee" id="employee_ff" class="form-control form-control-sm" required>
+                                <select name="employee_secondgarentee" id="employee_ff" class="form-control form-control-sm">
                                 </select>
                             </div>
                         </div>

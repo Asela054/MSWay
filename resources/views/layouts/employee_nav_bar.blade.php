@@ -42,24 +42,6 @@
 
   <a role="button" class="btn navbtncolor" href="{{ route('emp_users') }}" id="empusers">Employee Users <span class="caret"></span></a>
 
-  {{--<div class="dropdown">
-    <a role="button" data-toggle="dropdown" class="btn navbtncolor" href="#" id="performanceinformation">
-      Performance Evaluation <span class="caret"></span></a>
-        <ul class="dropdown-menu multi-level dropdownmenucolor" role="menu" aria-labelledby="dropdownMenu">
-          <li><a class="dropdown-item" href="{{ route('peTaskList')}}">Task List</a></li>
-          <li><a class="dropdown-item" href="{{ route('peTaskEmployeeList')}}">Task Employee List</a></li>
-          <li><a class="dropdown-item" href="{{ route('peTaskEmployeeMarksList')}}">Marks Approve</a></li>
-        </ul>
-  </div>--}}
-
-  {{--<div class="dropdown">
-    <a role="button" data-toggle="dropdown" class="btn navbtncolor" href="#" id="allowanceinformation">
-      Allowance Amounts <span class="caret"></span></a>
-        <ul class="dropdown-menu multi-level dropdownmenucolor" role="menu" aria-labelledby="dropdownMenu">
-          <li><a class="dropdown-item" href="{{ route('allowanceAmountList')}}">Allowance Amounts</a></li>
-          <li><a class="dropdown-item" href="{{ route('emp_allowance')}}">Employee Allowance</a></li>
-          <li><a class="dropdown-item" href="{{ route('allowance_approved')}}">Approved Allowance</a></li>
-        </ul>
-  </div>--}}
+  <a role="button" class="btn navbtncolor" href="{{ route('employee_blacklist') }}" id="empusers">Employee Blacklist <span class="caret"></span></a>
   
 </div>

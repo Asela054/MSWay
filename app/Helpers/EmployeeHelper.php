@@ -10,7 +10,7 @@ class EmployeeHelper
      * @var array
      */
     protected static $displayConfig = [
-        'format' => 'initial_calling',  // Default format
+        'format' => 'initial_calling_etf',  // Default format
         'separator' => ' - ',           // Default separator
     ];
 
@@ -50,6 +50,9 @@ class EmployeeHelper
                 
             case 'calling_id':
                 return $employee->calling_name . $separator . $employee->emp_id;
+
+            case 'initial_calling_etf':
+                return $employee->emp_name_with_initial . $separator . $employee->calling_name . $separator . ($employee->emp_etfno ?? '');    
                 
             default:
                 return $employee->emp_name_with_initial;
