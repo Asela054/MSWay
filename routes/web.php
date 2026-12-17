@@ -1342,6 +1342,8 @@ Route::post('AttendentAprovelBatch', 'AttendanceApprovalController@AttendentApro
 Route::get('/getAttendanceApprovel', 'AttendanceApprovalController@getAttendanceApprovel');
 Route::post('AttendentAprovel', 'AttendanceApprovalController@AttendentAprovel')->name('AttendentAprovel');
 Route::get('attendance_list_for_approve_avamaria',['uses' => 'AttendanceApprovalController@attendance_list_for_approve_avamaria', 'as' => 'attendance_list_for_approve_avamaria']);
+Route::get('attendance_list_for_approve_pmm',['uses' => 'AttendanceApprovalController@attendance_list_for_approve_pmm', 'as' => 'attendance_list_for_approve_pmm']);
+Route::post('AttendentAprovelBatch_pmm', 'AttendanceApprovalController@AttendentAprovelBatch_pmm')->name('AttendentAprovelBatch_pmm');
 
 // Late Attendance Controller Routes
 
