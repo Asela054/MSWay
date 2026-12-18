@@ -98,9 +98,11 @@ class AttendanceadditionaltimesController extends Controller
                         ->where('date', $date)
                         ->where('from_time', $fromTime)
                         ->where('to_time', $toTime)
-                        ->exists();
+                        ->where('status', 1)
+                        ->first();
 
                     $datareturn[] = [
+                        'id'        => $exists ? $exists->id : null,
                         'emp_id'    => $emp->empid,
                         'emp_name'  => $emp->emp_name,
                         'date'      => $date,
@@ -129,26 +131,56 @@ class AttendanceadditionaltimesController extends Controller
 
         foreach ($dataarry as $row) {
 
-            $empid = $row['empid'];
-            $epfno = $row['emp_name'];
-            $date = $row['date'];
-            $from_time = $row['from_time'];
-            $to_time = $row['to_time'];
-            $duration = $row['duration'];
+           $keys = [
+                'emp_id'    => $row['empid'],
+                'date'      => $row['date'],
+                'from_time' => $row['from_time'],
+                'to_time'   => $row['to_time'],
+            ];
 
-            DB::table('attendance_additional_timestamps')->insert([
-            'emp_id'     => $empid,
-            'date'       => $date,
-            'from_time'  => $from_time,
-            'to_time'    => $to_time,
-            'duration'   => $duration,
-            'status'     => 1,
-            'created_at' => $current_date_time,
-            'updated_at' => $current_date_time,
-        ]);
+           $existing = DB::table('attendance_additional_timestamps')->where($keys)->first();
+
+                if ($existing) {
+                    DB::table('attendance_additional_timestamps')
+                        ->where('id', $existing->id)
+                        ->update([
+                            'duration'   => $row['duration'],
+                            'status'     => 1,
+                            'updated_at' => $current_date_time,
+                        ]);
+                } else {
+                    DB::table('attendance_additional_timestamps')->insert($keys + [
+                        'duration'   => $row['duration'],
+                        'status'     => 1,
+                        'created_at' => $current_date_time,
+                        'updated_at' => $current_date_time,
+                    ]);
+                }
 
         }
 
         return response()->json(['success' => 'Additional Times are successfully Approved']);
+    }
+
+    public function deletetimestaps(Request $request)
+    {
+        $permission = Auth::user()->can('Additional-Time-Approval-list');
+        if (!$permission) {
+            abort(403);
+        }
+
+        $updated = DB::table('attendance_additional_timestamps')
+            ->where('id', $request->input('id'))
+            ->where('status', 1)
+            ->update([
+                'status'     => 3,
+                'updated_at' => Carbon::now()->toDateTimeString(),
+            ]);
+
+        if ($updated) {
+            return response()->json(['success' => 'Additional Time is successfully Deleted']);
+        }
+
+        return response()->json(['errors' => 'Record not found or already deleted']);
     }
 }

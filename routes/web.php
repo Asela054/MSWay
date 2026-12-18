@@ -1673,6 +1673,7 @@ Route::get('PayGroup/destroy/{id}', 'PayGroupController@destroy');
 // Employee Time sheet
 Route::get('/employeetimesheet' ,'EmployeetimesheetContrller@index')->name('employeetimesheet');
 Route::post('/employeetimesheetgenerate' ,'EmployeetimesheetContrller@generatereport')->name('employeetimesheetgenerate');
+Route::post('/employeetimesheetgenerate_st' ,'EmployeetimesheetContrller@generatereport_st')->name('employeetimesheetgenerate_st');
 
 // Salary reconsilation report
 Route::get('SalaryReconciliation',['uses' => 'LocationPayrollReport@reportSalaryReconciliation', 'as' => 'SalaryReconciliation']);
@@ -1933,6 +1934,7 @@ Route::post('/departmentwise_generateattendanceleave_report', 'DepartmentwiseOpm
 Route::get('/AdditionalTimesApproval' ,'AttendanceadditionaltimesController@index')->name('AdditionalTimesApproval');
 Route::post('/AdditionalTimesApprovallist' ,'AttendanceadditionaltimesController@gettimestapslist')->name('AdditionalTimesApprovallist');
 Route::post('/AdditionalTimesApprove' ,'AttendanceadditionaltimesController@approvetimestaps')->name('AdditionalTimesApprove');
+Route::post('additional_times_delete', 'AttendanceadditionaltimesController@deletetimestaps')->name('AdditionalTimesDelete');
 
 // Rpt employee Attendance summary ControllerRoutes
 Route::get('/RptemployeeAttendancesummary' ,'RptemployeeAttendancesummaryController@index')->name('RptemployeeAttendancesummary');

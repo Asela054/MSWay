@@ -132,6 +132,12 @@ class AttendanceApprovalController_st extends Controller
                 }
                 return 0;
             })
+             ->addColumn('additional_hours', function ($row) use ($fromdate, $todate) {
+                if ($row->attendance_id) {
+                    return $additional_hours = (new \App\Attendance_st)->get_additional_hours($row->emp_id, $fromdate, $todate);
+                }
+                return 0;
+            })
             ->addColumn('leave_days', function ($row) use ($fromdate, $todate) {
                 if ($row->attendance_id) {
                     return $leave_days = (new \App\Leave_st)->get_leave_days($row->emp_id, $fromdate, $todate);
@@ -364,10 +370,16 @@ class AttendanceApprovalController_st extends Controller
                                     $timestamps = $query->pluck('timestamp')->toArray();
                                     $count = count($timestamps);
 
+                                    if ($count % 2 !== 0) {
+                                        throw new \DomainException(
+                                            "Attendance has an odd number of punches ({$count}) for Employee {$record->emp_id} on {$todayDate}."
+                                        );
+                                    }
+
                                       $totalMinutes = 0;
 
                                     // skip if odd number of timestamps
-                                        if ($count % 2 === 0) {
+                                        
                                              $in  = Carbon::parse($timestamps[0])->second(0);
                                              $out = Carbon::parse($timestamps[$count - 1])->second(0);
                                             $totalMinutes = 0;
@@ -392,7 +404,7 @@ class AttendanceApprovalController_st extends Controller
                                                 }
 
                                             $totalworkHours += round($totalMinutes / 60, 2);
-                                        }
+                                        
                                 }
                             }
                         }
@@ -540,6 +552,13 @@ class AttendanceApprovalController_st extends Controller
             DB::commit();
             //return success msg json
             return response()->json(['success' => true, 'message' => 'Attendance Successfully  Approved']);
+        }catch (\DomainException $e) {
+            DB::rollBack();
+
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 422);
         } catch (\Exception $e) {
             DB::rollBack();
 

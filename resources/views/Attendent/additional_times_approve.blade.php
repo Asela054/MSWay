@@ -56,6 +56,7 @@
                                             <th>FROM</th>
                                             <th>TO</th>
                                             <th>DURATION</th>
+                                            <th>ACTION</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -239,6 +240,9 @@
                                         <td>${item.from_time}</td>
                                         <td>${item.to_time}</td>
                                         <td>${item.duration}</td>
+                                        <td class="text-right">${item.status == '1'
+                                        ? '<button type="button" class="btn btn-danger btn-sm btn-delete-ts" data-id="' + item.id + '" title="Delete"><i class="fas fa-trash-alt"></i></button>'
+                                        : ''}</td>
                                     </tr>
                                     `;
                     });
@@ -282,7 +286,7 @@
                         ],
                         columnDefs: [{
                             orderable: false,
-                            targets: [0, 1]
+                            targets: [0, 1, 7]
                         }, ]
                     }); 
                 }
@@ -366,6 +370,35 @@
 
         $('#selectAll').click(function (e) {
             $('#dataTable').closest('table').find('td input:checkbox').prop('checked', this.checked);
+        });
+
+
+        $(document).on('click', '.btn-delete-ts', async function () {
+            var id = $(this).data('id');
+            var r = await Otherconfirmation("You want to Delete this approved additional time ? ");
+            if (r == true) {
+                $.ajax({
+                    url: '{!! route("AdditionalTimesDelete") !!}',
+                    type: 'POST',
+                    dataType: 'json',
+                    data: { _token: '{{ csrf_token() }}', id: id },
+                    success: function (data) {
+                        if (data.errors) {
+                            action(JSON.stringify({
+                                icon: 'fas fa-warning', title: '', message: data.errors,
+                                url: '', target: '_blank', type: 'danger'
+                            }, null, 2));
+                        }
+                        if (data.success) {
+                            action(JSON.stringify({
+                                icon: 'fas fa-trash', title: '', message: data.success,
+                                url: '', target: '_blank', type: 'success'
+                            }, null, 2));
+                            $('#formFilter').trigger('submit'); // same filter ekatama table eka refresh
+                        }
+                    }
+                });
+            }
         });
 
     });
