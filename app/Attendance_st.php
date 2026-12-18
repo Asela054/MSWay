@@ -422,4 +422,29 @@ class Attendance_st extends Model
 
             return $totalWorkHoursFormatted;
     }
+
+    public function get_additional_hours($emp_id, $fromdate, $todate)
+    {
+        $total_dutyleaves = DB::table('leaves')
+            ->where('emp_id', $emp_id)
+            ->where('leave_type', 6)
+            ->where('status', 'Approved')
+            ->whereDate('leave_from', '>=', $fromdate)
+            ->whereDate('leave_from', '<=', $todate)
+            ->sum('no_of_days');
+
+        $shift_hours = DB::table('employees as e')
+            ->join('job_categories as jc', 'e.job_category_id', '=', 'jc.id')
+            ->where('e.deleted', 0)
+            ->where('e.emp_id', $emp_id)
+            ->value('jc.shift_hours');
+
+        if ($shift_hours === null) {
+            return 0;
+        }
+
+        return (float) $total_dutyleaves * (float) $shift_hours;
+    }
+
+
 }
