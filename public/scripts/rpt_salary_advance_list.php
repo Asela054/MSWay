@@ -37,7 +37,7 @@ $columns = array(
                   'emp_etfno' => $row['emp_etfno']
               ];
               
-              return EmployeeHelper::getDisplayName($employee);
+              return EmployeeHelper::getEmployeeListDisplayName($employee);
           }
     )
 );
