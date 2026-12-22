@@ -48,6 +48,7 @@
                                     <th>COMPANY</th>
                                     <th>WORKING DAYS</th>
                                     <th>WORKING HOURS</th>
+                                    <th>ADDITIONAL HOURS</th>
                                     <th>LEAVE DAYS</th>
                                     <th>NO PAY DAYS</th>
                                     <th>NIGHT WORK DAYS</th>
@@ -271,6 +272,7 @@ $(document).ready(function () {
                 { data: 'location', name: 'branches.location' },
                 { data: 'work_days', name: 'work_days' },
                 { data: 'working_hours', name: 'working_hours' },
+                { data: 'additional_hours', name: 'additional_hours' },
                 { data: 'leave_days', name: 'leave_days' },
                 { data: 'no_pay_days', name: 'no_pay_days' },
                 { data: 'night_work_days', name: 'night_work_days' },
@@ -495,7 +497,7 @@ $(document).on('click', '#approvel', function () {
     function showInitialMessage() {
         $('.response').html(
             '<tr>' +
-            '<td colspan="10" class="text-center py-5">' + // Changed colspan to 9 to match your columns
+            '<td colspan="11" class="text-center py-5">' + // Changed colspan to 9 to match your columns
             '<div class="d-flex flex-column align-items-center">' +
             '<i class="fas fa-filter fa-3x text-muted mb-2"></i>' +
             '<h4 class="text-muted mb-2">No Records Found</h4>' +
