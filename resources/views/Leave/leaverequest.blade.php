@@ -126,7 +126,7 @@
                                           <div class="col-sm-12 col-md-12">
                                               <label class="small font-weight-bolder text-dark">Leave Type</label>
                                               <select name="leavetype" id="leavetype"
-                                                  class="form-control form-control-sm">
+                                                  class="form-control form-control-sm"required>
                                                   <option value="">Select</option>
                                                     @foreach($leavetype as $leavetypes)
                                                     <option value="{{$leavetypes->id}}">{{$leavetypes->leave_type}}
@@ -583,6 +583,45 @@
                     });
                 }
             });
+
+            // half day ekatath time pennanna (evening da kiyala balanna)
+            $('#half_short').on('change', function () {
+                $('#short_leave_time_range').toggle(this.value === '0.25' || this.value === '0.5');
+            });
+
+            // leave type / from date wenas kalath balance eka refresh karanna
+            $('#leavetype, #fromdate').on('change', function () {
+                $('#todate').trigger('change');
+            });
+
+            // 1. Leave balance check
+            document.addEventListener('submit', function (e) {
+                if (e.target.id !== 'formTitle' || $('#action').val() !== 'Add') return;
+
+                const type = $('#leavetype option:selected').text().trim().toLowerCase();
+                let available = '';
+
+                if (type.includes('annual')) available = $('#annual_available').text();
+                else if (type.includes('casual')) available = $('#casual_available').text();
+                else if (type.includes('medical')) available = $('#med_available').text();
+                else {
+                    $('#other_leaves_body tr').each(function () {
+                        const cells = $(this).children('td');
+                        if (cells.eq(0).text().trim().toLowerCase() === type) available = cells.eq(3).text();
+                    });
+                }
+
+                let days = parseFloat($('#half_short').val());
+                if (days === 1) {
+                    days = (new Date($('#todate').val()) - new Date($('#fromdate').val())) / 86400000 + 1;
+                }
+
+                if (available !== '' && days > parseFloat(available)) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    $('#form_result').html('<div class="alert alert-danger">Not enough leave balance. Available: ' + parseFloat(available) + '</div>');
+                }
+            }, true);
 
         });
 

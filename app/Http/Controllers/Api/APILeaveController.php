@@ -169,6 +169,9 @@ class APILeaveController extends Controller
                 ->where('status', '1')
                 ->where('from_date', '<=', $todate)
                 ->where('to_date', '>=', $fromdate)
+                ->where(function ($q) {
+                        $q->whereNull('approve_status')->orWhere('approve_status', '!=', 2);
+                    })
                 ->first();
   
             if ($existingLeave) {
@@ -183,6 +186,82 @@ class APILeaveController extends Controller
             ->first();
 
             if ($settings && $settings->config_value == 1) {
+
+                // 2. Leave type
+                if (!$leavetype || !DB::table('leave_types')->where('id', $leavetype)->exists()) {
+                    return (new BaseController)->sendResponse(['status' => 'error'], 'Please select a valid leave type.');
+                }
+
+                if (!$employee || !$fromdate || !$todate || $todate < $fromdate) {
+                    return (new BaseController)->sendResponse(['status' => 'error'], 'Please select the employee and a valid date range.');
+                }
+
+                // 5. Leave duration
+                if (!in_array((float) $half_short, [0.25, 0.5, 1.0], true)) {
+                    return (new BaseController)->sendResponse(['status' => 'error'], 'Please select the leave duration (Short / Half / Full Day).');
+                }
+                if ((float) $half_short < 1 && $fromdate != $todate) {
+                    return (new BaseController)->sendResponse(['status' => 'error'], 'Half day and short leave must be for a single date.');
+                }
+                if ((float) $half_short == 0.25 && (!$from_time || !$to_time)) {
+                    return (new BaseController)->sendResponse(['status' => 'error'], 'Please enter From Time and To Time for short leave.');
+                }
+
+                // 4. Covering employee
+                if (!$coveringemployee) {
+                    return (new BaseController)->sendResponse(['status' => 'error'], 'Please select a covering employee.');
+                }
+                if ($coveringemployee == $employee) {
+                    return (new BaseController)->sendResponse(['status' => 'error'], 'Covering employee cannot be the same employee.');
+                }
+
+                // pending + approved requests in this date range
+                $requests = DB::table('leave_request')
+                    ->where('from_date', '<=', $todate)
+                    ->where('to_date', '>=', $fromdate)
+                    ->where('status', '!=', 3)
+                    ->where(function ($q) {
+                        $q->whereNull('approve_status')->orWhere('approve_status', '!=', 2);
+                    });
+
+                // approved leaves in this date range
+                $leaves = DB::table('leaves')
+                    ->whereDate('leave_from', '<=', $todate)
+                    ->whereDate('leave_to', '>=', $fromdate)
+                    ->where('status', 'Approved');
+
+                // covering employee must not be on leave
+                if ((clone $requests)->where('emp_id', $coveringemployee)->exists()
+                    || (clone $leaves)->where('emp_id', $coveringemployee)->exists()) {
+                    return (new BaseController)->sendResponse(['status' => 'error'], 'The covering employee has leave on this date.');
+                }
+
+
+                // 2. Department conflict - another emp in same department already on leave same range
+                $dept = DB::table('employees')->where('emp_id', $employee)->value('emp_department');
+
+                if ($dept) {
+                    $deptEmpIds = DB::table('employees')
+                        ->where('emp_department', $dept)
+                        ->where('emp_id', '!=', $employee)
+                        ->pluck('emp_id');
+
+                    if ((clone $requests)->whereIn('emp_id', $deptEmpIds)->where('leave_category', '>=', 1)->exists()
+                        || (clone $leaves)->whereIn('emp_id', $deptEmpIds)->where('no_of_days', '>=', 1)->exists()) {
+                        return (new BaseController)->sendResponse(['status' => 'error'], 'Another employee in the same department has a full day leave on this date.');
+                    }
+                }
+
+                // 3. Covering employee conflict - emp is set as covering on an overlapping leave
+                if ((clone $requests)->where('covering_emp', $employee)->exists()
+                    || (clone $leaves)->where('emp_covering', $employee)->exists()) {
+                    if ((float) $half_short != 0.5 || !$from_time ) {
+                        return (new BaseController)->sendResponse(['status' => 'error'], 'You are a covering employee on this date. Only a half day is allowed.');
+                    }
+                    if (!trim((string) $reason)) {
+                        return (new BaseController)->sendResponse(['status' => 'error'], 'Please enter the reason for this urgent half day.');
+                    }
+                }
 
                 // 1. Machine conflict - any other emp on same machine already on leave same range
                 $empautoid = DB::table('employees')->where('emp_id', $employee)->value('id');
@@ -201,11 +280,11 @@ class APILeaveController extends Controller
                         
                     if ($coEmpIds->isNotEmpty()) {
                        $conflict = DB::table('leave_request as lr')
-                                    ->join('employees as e', 'e.emp_id', '=', 'lr.emp_id')
+                                    ->leftjoin('employees as e', 'e.emp_id', '=', 'lr.emp_id')
                                     ->whereIn('e.id', $coEmpIds)
                                     ->where('lr.from_date', '<=', $todate)
                                     ->where('lr.to_date', '>=', $fromdate)
-                                    ->where('lr.request_approve_status', '=', 1)
+                                    ->where('lr.approve_status', '=', 1)
                                     ->where('lr.status', '!=', 3)
                                     ->exists();
 
@@ -213,40 +292,6 @@ class APILeaveController extends Controller
                             return (new BaseController)->sendResponse(['status' => 'error'], 'Another employee assigned to the same machine has already taken leave on this date.');
                         }
                     }
-                }
-
-                // 2. Department conflict - another emp in same department already on leave same range
-                $dept = DB::table('employees')->where('emp_id', $employee)->value('emp_department');
-
-                if ($dept) {
-                    $deptEmpIds = DB::table('employees')
-                        ->where('emp_department', $dept)
-                        ->where('emp_id', '!=', $employee)
-                        ->pluck('emp_id');
-
-                   $deptConflict = DB::table('leave_request')
-                                    ->whereIn('emp_id', $deptEmpIds)
-                                    ->where('from_date', '<=', $todate)
-                                    ->where('to_date', '>=', $fromdate)
-                                    ->where('request_approve_status', '=', 1)
-                                    ->where('status', '!=', 3)
-                                    ->exists();
-
-                    if ($deptConflict) {
-                        return (new BaseController)->sendResponse(['status' => 'error'], 'Another employee in the same department has already taken leave on this date.');
-                    }
-                }
-
-                // 3. Covering employee conflict - emp is set as covering on an overlapping leave
-                $coveringConflict = DB::table('leaves')
-                    ->where('emp_covering', $employee)
-                    ->where('leave_from', '<=', $todate)
-                    ->where('leave_to', '>=', $fromdate)
-                    ->where('status', 'Approved')
-                    ->exists();
-
-                if ($coveringConflict) {
-                     return (new BaseController)->sendResponse(['status' => 'error'], 'This employee is assigned as covering employee for another leave on this date.');
                 }
 
 
