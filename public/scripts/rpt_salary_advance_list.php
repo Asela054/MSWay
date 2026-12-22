@@ -23,17 +23,21 @@ $columns = array(
     array('db' => 'salary_advances.approve_status', 'dt' => 'approve_status', 'field' => 'approve_status'),
     array('db' => 'employees.emp_name_with_initial', 'dt' => 'emp_name_with_initial', 'field' => 'emp_name_with_initial'),
     array('db' => 'employees.calling_name', 'dt' => 'calling_name', 'field' => 'calling_name'),
+    array('db' => 'employees.emp_etfno', 'dt' => 'emp_etfno', 'field' => 'emp_etfno'),
     array('db' => 'COALESCE(departments.name, "")', 'dt' => 'department_name', 'field' => 'department_name', 'as' => 'department_name'),
+    array('db' => 'COALESCE(employee_banks.bank_ac_no, "")', 'dt' => 'bank_ac_no', 'field' => 'bank_ac_no', 'as' => 'bank_ac_no'),
+    array('db' => 'COALESCE(banks.bank, "")', 'dt' => 'bank_name', 'field' => 'bank_name', 'as' => 'bank_name'),
     array('db' => 'job_categories.category', 'dt' => 'category', 'field' => 'category', 'as' => 'category'),
     array('db' => 'employees.emp_id', 'dt' => 'employee_display', 'field' => 'emp_id', 
           'formatter' => function($d, $row) {
               $employee = (object)[
                   'emp_name_with_initial' => $row['emp_name_with_initial'],
                   'calling_name' => $row['calling_name'],
-                  'emp_id' => $row['emp_id']
+                  'emp_id' => $row['emp_id'],
+                  'emp_etfno' => $row['emp_etfno']
               ];
               
-              return EmployeeHelper::getDisplayName($employee);
+              return EmployeeHelper::getEmployeeListDisplayName($employee);
           }
     )
 );
@@ -139,6 +143,9 @@ LEFT JOIN departments ON employees.emp_department = departments.id
 LEFT JOIN job_categories ON employees.job_category_id = job_categories.id
 LEFT JOIN branches ON employees.emp_location = branches.id
 LEFT JOIN companies ON employees.emp_company = companies.id
+LEFT JOIN employee_banks ON employees.id = employee_banks.emp_id AND employee_banks.status = 1
+LEFT JOIN bank_branches ON bank_branches.code = employee_banks.branch_code AND bank_branches.bankcode = employee_banks.bank_code
+LEFT JOIN banks ON banks.code = bank_branches.bankcode
 ";
 
 try {
