@@ -512,6 +512,34 @@ class LeaveController extends Controller
                     return response()->json(['errors' => $balanceErrors]);
                 }
 
+            $cover    = $request->input('coveringemployee');
+            $fromdate = $request->input('fromdate');
+            $todate   = $request->input('todate');
+            $noOfDays = $request->input('no_of_days');
+
+           if ($cover) {
+                $coverOnLeave = DB::table('leaves')
+                        ->where('emp_id', $cover)
+                        ->whereDate('leave_from', '<=', $todate)
+                        ->whereDate('leave_to', '>=', $fromdate)
+                        ->whereIn('status', ['Pending', 'Approved'])
+                        ->exists()
+                    || DB::table('leave_request')
+                        ->where('emp_id', $cover)
+                        ->where('from_date', '<=', $todate)
+                        ->where('to_date', '>=', $fromdate)
+                        ->where('status', '!=', 3)
+                        ->where(function ($q) {
+                            $q->whereNull('approve_status')->orWhere('approve_status', '!=', 2);
+                        })
+                        ->exists();
+
+                if ($coverOnLeave) {
+                    return response()->json(['errors' => 'The covering employee has leave on this date.']);
+                }
+            }
+
+
         $leave = new Leave;
         $leave->emp_id = $request->input('employee');
         $leave->leave_type = $request->input('leavetype');
@@ -549,6 +577,8 @@ class LeaveController extends Controller
                 ->where('leave_type', $request->leavetype)
                 ->decrement('total_leave', $diff_days);
         }
+
+      
 
         if(!empty($request->request_id)){
             $form_data = array(
@@ -593,7 +623,7 @@ class LeaveController extends Controller
                     // Eka eka kenekta wenama try/catch, ekak fail unath anith ayata yanna
                     foreach ($smsRecipients as $approverId) {
                         try {
-                            $this->sendApproverSms($approverId, $request->input('employee'), $dates);
+                            $this->sendApproverSms($approverId, $request->input('employee'), $dates, $noOfDays);
                         } catch (\Exception $e) {
                             \Log::error('Leave apply SMS failed', array(
                                 'emp_id'      => $request->input('employee'),
@@ -604,7 +634,7 @@ class LeaveController extends Controller
                     }
 
                     if ($employeeDept == 4) {
-                            $this->sendAdminlevel_sms($request->input('employee'), $dates);
+                            $this->sendAdminlevel_sms($request->input('employee'), $dates, $noOfDays);
                     }
             } catch (\Exception $e) {
                 \Log::error('Leave apply SMS failed', array(
@@ -1102,6 +1132,72 @@ class LeaveController extends Controller
         $status = $request->input('status');
         $current_date_time = Carbon::now()->toDateTimeString();
 
+          $mails = [];
+
+        if (config('app.name') == 'OpmaHRM') {
+                $successCount = 0;
+                $skipped = [];
+                $smsWarnings = [];
+
+                // eka leave ekak depara awoth level 2k approve wenna puluwan nisa unique karanawa
+                foreach (collect($dataarry)->unique('laeaveid') as $row) {
+                    $leave = Leave::find($row['laeaveid']);
+
+                    if (!$leave) {
+                        $skipped[] = $row['emp_name'] . ': Leave record not found';
+                        continue;
+                    }
+
+                    if ($leave->status == 'Approved') {
+                        $skipped[] = $row['emp_name'] . ': Leave is already approved';
+                        continue;
+                    }
+
+                    $singleRequest = new Request([
+                        'id'      => $leave->id,
+                        'emp_id'  => $row['empid'],
+                        'status'  => $status,
+                        'comment' => $comment,
+                    ]);
+
+                    try {
+                        // level, approver check, leave balance, SMS okkoma methana wenawa
+                        $result = $this->approveBySequence($singleRequest, $leave)->getData(true);
+                    } catch (\Exception $e) {
+                        \Log::error('Batch leave approve failed', ['leave_id' => $leave->id, 'message' => $e->getMessage()]);
+                        $skipped[] = $row['emp_name'] . ': Something went wrong';
+                        continue;
+                    }
+
+                    if (empty($result['success'])) {
+                        $error = isset($result['errors']) ? implode(', ', (array) $result['errors']) : 'Not updated';
+                        $skipped[] = $row['emp_name'] . ': ' . $error;
+                        continue;
+                    }
+
+                    $successCount++;
+
+                    // final approve / reject unu ewata witharai mail eka enne
+                    if (!empty($result['mail'])) {
+                        $mails[] = $result['mail'];
+                    }
+                    if (!empty($result['sms_warning'])) {
+                        $smsWarnings[] = $row['emp_name'] . ': ' . $result['sms_warning'];
+                    }
+                }
+
+                if ($successCount == 0) {
+                    return response()->json(['errors' => $skipped]);
+                }
+
+                return response()->json([
+                    'success'      => $successCount . ' Leave(s) ' . ($status == 'Rejected' ? 'Rejected' : 'Approved'),
+                    'mails'        => $mails,
+                    'skipped'      => $skipped,
+                    'sms_warnings' => $smsWarnings,
+                ]);
+        }
+
         foreach ($dataarry as $row) {
          
             $empid = $row['empid'];
@@ -1170,6 +1266,8 @@ class LeaveController extends Controller
 
 
         }
+      
+
         $freshLeave = Leave::find($laeaveid);
         if ($app_level != 1 && $freshLeave) {
             $mails[] = $this->buildLeaveMailData(
@@ -1318,7 +1416,7 @@ class LeaveController extends Controller
     }
 
 
-    private function sendAdminlevel_sms($emp_id, $dates)
+    private function sendAdminlevel_sms($emp_id, $dates, $noOfDays = null)
     {
         // Normalize to array — accepts either a single date string or an array of dates
         $dates = is_array($dates) ? $dates : [$dates];
@@ -1349,8 +1447,11 @@ class LeaveController extends Controller
 
         $dateWord = count($dates) > 1 ? 'on: ' : 'on ';
 
+        $days = (float) $noOfDays;
+        $dayText = ($days == floor($days) ? sprintf('%02d', $days) : $days) . ($days > 1 ? ' Days' : ' Day');
+
         $message = "Leave Request for " . $employeeLabel
-            . " " . $dateWord . $dateList . "is waiting for your approval.";
+          . " " . $dateWord . $dateList . " / " . $dayText . " is waiting for approval.";
 
         $smsService = new Opma_Sms_policyService();
         $result = $smsService->sendSms($mobile, $message);
@@ -1365,7 +1466,7 @@ class LeaveController extends Controller
         return $result;
     }
 
-    private function sendApproverSms($approver_id, $emp_id, $dates)
+    private function sendApproverSms($approver_id, $emp_id, $dates, $noOfDays = null)
     {
         $dates = is_array($dates) ? $dates : array($dates);
 
@@ -1401,8 +1502,11 @@ class LeaveController extends Controller
 
         $dateText = count($dates) > 1 ? 'from ' . $dates[0] . ' to ' . $dates[1] : 'on ' . $dates[0];
 
+        $days = (float) $noOfDays;
+        $dayText = ($days == floor($days) ? sprintf('%02d', $days) : $days) . ($days > 1 ? ' Days' : ' Day');
+
         $message = "Dear " . $approver->calling_name . ", a leave request for "
-            . $employeeLabel . " " . $dateText . " is waiting for your approval.";
+           . $employeeLabel . " " . $dateText . " / " . $dayText . " is waiting for approval.";
 
         $smsService = new Opma_Sms_policyService();
         $result = $smsService->sendSms($mobile, $message);

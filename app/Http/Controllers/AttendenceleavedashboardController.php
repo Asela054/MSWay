@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Commen;
 use Illuminate\Http\Request;
 use App\Helpers\UserHelper;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\Controller;
 use DB;
@@ -86,14 +87,15 @@ class AttendenceleavedashboardController extends Controller
 
         // get most leaves data
         $getmostleaves = DB::table('leaves')
-            ->select(DB::raw('SUM(no_of_days) as total'), 'employees.emp_etfno', 'employees.emp_name_with_initial')
+            ->select(DB::raw('SUM(no_of_days) as total'), 'employees.emp_etfno','employees.emp_id', 'employees.emp_name_with_initial','departments.name as dept_name')
             ->leftJoin('employees', 'employees.emp_id', '=', 'leaves.emp_id')
+            ->leftJoin('departments', 'employees.emp_department', '=', 'departments.id')
             ->where('leaves.status', 'Approved')
             ->where('leaves.leave_from', 'like', $selectedmonth . '%')
             ->where('leaves.leave_type', '!=', '7')
             ->groupBy('leaves.emp_id')
             ->orderBy('total', 'desc')
-            ->limit(5);
+            ->limit(10);
 
         if (!empty($userCompanyIds)) {
             $getmostleaves->whereIn('employees.emp_company', $userCompanyIds);
@@ -112,7 +114,7 @@ class AttendenceleavedashboardController extends Controller
             ->where('ot_approved.date', 'like', $selectedmonth . '%')
             ->groupBy('ot_approved.emp_id')
             ->orderBy('normaltotal', 'desc')
-            ->limit(5);
+            ->limit(10);
 
         if (!empty($userCompanyIds)) {
             $getmostot->whereIn('employees.emp_company', $userCompanyIds);
@@ -123,6 +125,112 @@ class AttendenceleavedashboardController extends Controller
 
         $getmostot = $getmostot->get();
 
-        return view('Dashboard.attendance', compact('departmentWithMostAttendance', 'getmostleaves','getmostot'));
+
+        $currentMonth = Carbon::now()->month;
+        $currentYear = Carbon::now()->year;
+
+        $leavedatalist = DB::table('leaves')
+            ->leftJoin('leave_types', 'leave_types.id', '=', 'leaves.leave_type')
+            ->leftJoin('employees', 'employees.emp_id', '=', 'leaves.emp_id')
+            ->leftJoin('employee_pictures', 'employee_pictures.emp_id', '=', 'employees.id')
+            ->leftJoin('departments', 'departments.id', '=', 'employees.emp_department')
+            ->whereMonth('leaves.leave_from', $currentMonth)
+            ->whereYear('leaves.leave_from', $currentYear)
+            ->where('leaves.status', 'Approved')
+            ->where('leaves.leave_type','!=',7)
+            ->select(
+                'employees.emp_id',
+                'leave_types.leave_type',
+                'leaves.leave_from',
+                'leaves.leave_to',
+                'leaves.no_of_days',
+                'leaves.reson',
+                'employees.emp_name_with_initial',
+                'employees.emp_company',
+                'employees.emp_location',
+                'employee_pictures.emp_pic_filename',
+                'departments.name as department'
+            )
+            ->orderBy('leaves.leave_from', 'DESC');
+
+            if (!empty($userCompanyIds)) {
+                $leavedatalist->whereIn('employees.emp_company', $userCompanyIds);
+            }
+            if (!empty($userBranchIds)) {
+                $leavedatalist->whereIn('employees.emp_location', $userBranchIds);
+            }
+
+            $leavedatalist = $leavedatalist->get();
+
+
+        return view('Dashboard.attendance', compact('departmentWithMostAttendance', 'getmostleaves','getmostot','leavedatalist'));
+    }
+
+    // approved leaves for one month, grouped by date (used by the calendar)
+    public function calendarLeaves(Request $request)
+    {
+
+        $monthStart = Carbon::createFromFormat('Y-m-d', $request->month . '-01')->startOfDay();
+        $monthEnd = $monthStart->copy()->endOfMonth();
+
+        $userId = Auth::id();
+
+        $userCompanyIds = DB::table('user_has_companies')
+            ->where('user_id', $userId)
+            ->pluck('company_id')
+            ->toArray();
+
+        $userBranchIds = DB::table('user_has_companies')
+            ->where('user_id', $userId)
+            ->pluck('branch_id')
+            ->toArray();
+
+        $query = DB::table('leaves')
+            ->leftJoin('leave_types', 'leave_types.id', '=', 'leaves.leave_type')
+            ->leftJoin('employees', 'employees.emp_id', '=', 'leaves.emp_id')
+            ->leftJoin('departments', 'departments.id', '=', 'employees.emp_department')
+            ->where('leaves.status', 'Approved')
+            ->where('leaves.leave_type', '!=', 7)
+            // any leave that overlaps this month
+            ->whereDate('leaves.leave_from', '<=', $monthEnd->toDateString())
+            ->where(function ($q) use ($monthStart) {
+                $q->whereDate('leaves.leave_to', '>=', $monthStart->toDateString())
+                    ->orWhereDate('leaves.leave_from', '>=', $monthStart->toDateString());
+            })
+            ->select(
+                'employees.emp_name_with_initial',
+                'departments.name as department',
+                'leave_types.leave_type',
+                'leaves.leave_from',
+                'leaves.leave_to',
+                'leaves.no_of_days',
+                'leaves.reson'
+            )
+            ->orderBy('employees.emp_name_with_initial');
+
+        if (!empty($userCompanyIds)) {
+            $query->whereIn('employees.emp_company', $userCompanyIds);
+        }
+        if (!empty($userBranchIds)) {
+            $query->whereIn('employees.emp_location', $userBranchIds);
+        }
+
+        $leavesByDate = [];
+        foreach ($query->get() as $leave) {
+            $from = Carbon::parse($leave->leave_from)->startOfDay();
+            $to = $leave->leave_to ? Carbon::parse($leave->leave_to)->startOfDay() : $from->copy();
+            if ($to->lt($from)) {
+                $to = $from->copy();
+            }
+
+            // add the leave to every date from leave_from to leave_to
+            for ($day = $from->copy(); $day->lte($to); $day->addDay()) {
+                if ($day->between($monthStart, $monthEnd)) {
+                    $leavesByDate[$day->toDateString()][] = $leave;
+                }
+            }
+        }
+
+        return response()->json((object) $leavesByDate);
     }
 }

@@ -53,6 +53,8 @@ Route::get('/reportdashboard' ,'ReportdashboardController@index')->name('reportd
 Route::get('/payrolldashboard' ,'PayrolldashboardController@index')->name('payrolldashboard');
 Route::get('/administratordashboard' ,'AdministratordashboardController@index')->name('administratordashboard');
 
+Route::get('/attendance-calendar-leaves','AttendenceleavedashboardController@calendarLeaves') ->name('attendance.calendarleaves');
+
 // corparate dashboard
 Route::get('/getcoparatedashboard_EmployeeChart', 'CorporatedashboardController@getcoparatedashboard_EmployeeChart')->name('getcoparatedashboard_EmployeeChart');
 
