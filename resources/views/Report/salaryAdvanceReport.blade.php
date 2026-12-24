@@ -41,10 +41,13 @@
                                         <th>DATE</th>
                                         <th>REQUESTED AMOUNT</th>
                                         <th>PAID AMOUNT</th>
+                                        <th>BANK ACCOUNT NO</th>
+                                        <th>BANK NAME</th>
                                         <th>APPROVAL STATUS</th>
                                         <th class="d-none">ID</th>
                                         <th class="d-none">Emp Name With Initial</th>
                                         <th class="d-none">Calling Name</th>
+                                        <th class="d-none">EPF NO</th>
                                     </tr>
                                 </thead>
                                 <tbody></tbody>
@@ -274,6 +277,8 @@ $(document).ready(function () {
                 { data: 'date', name: 'date' },
                 { data: 'request_amount', name: 'request_amount' },
                 { data: 'paid_amount', name: 'paid_amount' },
+                { data: 'bank_ac_no', name: 'bank_ac_no' },
+                { data: 'bank_name', name: 'bank_name' },
                 { data: 'approve_status', 
                   name: 'approve_status', 
                   render: function(data, type, row) {
@@ -289,6 +294,7 @@ $(document).ready(function () {
                 { data: 'id', name: 'id' , visible: false},
                 { data: "emp_name_with_initial", name: "emp_name_with_initial", visible: false},
                 { data: "calling_name",name: "calling_name", visible: false},
+                { data: "emp_etfno",name: "emp_etfno", visible: false},
             ],
         });
     }

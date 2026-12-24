@@ -1932,6 +1932,8 @@ Route::post('AttendentAprovelBatch_st', 'AttendanceApprovalController_st@Attende
 Route::get('departmentemployee_wise_attendanceleave_report', 'DepartmentwiseOpmaReportsController@index')->name('departmentemployee_wise_attendanceleave_report');
 Route::post('/departmentwise_generateattendanceleave_report', 'DepartmentwiseOpmaReportsController@generateattendanceleavereport')->name('departmentwise_generateattendanceleave_report');
 
+Route::get('employee_count_report', 'RptEmployeeCountController@index')->name('employee_count_report');
+
 //Additional times approval controller
 Route::get('/AdditionalTimesApproval' ,'AttendanceadditionaltimesController@index')->name('AdditionalTimesApproval');
 Route::post('/AdditionalTimesApprovallist' ,'AttendanceadditionaltimesController@gettimestapslist')->name('AdditionalTimesApprovallist');

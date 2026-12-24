@@ -10,7 +10,7 @@ class EmployeeHelper
      * @var array
      */
     protected static $displayConfig = [
-        'format' => 'initial_calling_etf',  // Default format
+        'format' => 'initial_calling',  // Default format
         'separator' => ' - ',           // Default separator
     ];
 
@@ -57,5 +57,21 @@ class EmployeeHelper
             default:
                 return $employee->emp_name_with_initial;
         }
+    }
+
+    /**
+     * Employee list display name: initial - calling - ETF no.
+     * Used only by the employee_list; does not affect the global display format.
+     *
+     * @param object $employee
+     * @return string
+     */
+    public static function getEmployeeListDisplayName($employee)
+    {
+        $separator = static::$displayConfig['separator'];
+
+        return $employee->emp_name_with_initial
+            . $separator . $employee->calling_name
+            . $separator . ($employee->emp_etfno ?? '');
     }
 }
