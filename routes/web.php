@@ -1370,6 +1370,9 @@ Route::get('/ot_approved_list', 'OTApproveController@ot_approved_list')->name('o
 Route::get('/ot_approved_list_monthly', 'OTApproveController@ot_approved_list_monthly')->name('ot_approved_list_monthly');
 Route::post('/ot_approved_delete', 'OTApproveController@ot_approved_delete')->name('ot_approved_delete');
 
+
+Route::post('/ot_approved_delete_multiple', 'OTApproveController@ot_approved_delete_multiple')->name('ot_approved_delete_multiple');
+
 // RPT Attendance Controller
 
 Route::get('attendetreportbyemployee', 'RptAttendanceController@attendentbyemployee')->name('attendetreportbyemployee'); 
