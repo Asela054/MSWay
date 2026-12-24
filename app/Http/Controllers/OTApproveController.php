@@ -532,26 +532,30 @@ class OTApproveController extends Controller
             return response()->json(['error' => 'UnAuthorized'], 401);
         }
 
+        $appName = config('app.name');
+
         $id = $request->get('id');
 
-         $otRecord = DB::table('ot_approved')
-            ->where('id', $id)
-            ->first();
+        $otRecord = null;
+        if ($appName == 'OpmaHRM') {
+            $otRecord = DB::table('ot_approved')
+                ->where('id', $id)
+                ->first();
+        }
 
         OtApproved::query()->where('id', $id)->update(['status' => 3]);
-
-       $smsResult = null;
-        if ($otRecord) {
-            $smsResult = $this->sendOtDeleteSms($otRecord);
-        }
 
         $response = [
             'success' => true,
             'msg' => 'Deleted'
         ];
 
-        if ($smsResult && !$smsResult['success']) {
-            $response['sms_warning'] = 'SMS not sent: ' . $smsResult['message'];
+        if ($appName == 'OpmaHRM' && $otRecord) {
+            $smsResult = $this->sendOtDeleteSms($otRecord);
+
+            if ($smsResult && !$smsResult['success']) {
+                $response['sms_warning'] = 'SMS not sent: ' . $smsResult['message'];
+            }
         }
 
         return response()->json($response);
@@ -590,6 +594,23 @@ class OTApproveController extends Controller
         ]);
 
         return $result;
+    }
+
+     public function ot_approved_delete_multiple(Request $request)
+    {
+            $permission = Auth::user()->can('ot-delete');
+            if(!$permission){
+                return response()->json(['error' => 'UnAuthorized'], 401);
+            }
+
+        $count = OtApproved::query()
+            ->whereIn('id', $request->input('ids'))
+            ->update(['status' => 3]);
+
+        return response()->json([
+            'success' => true,
+            'msg' => $count . ' Record(s) Removed Successfully'
+        ]);
     }
 
 }

@@ -30,7 +30,23 @@
                                     aria-controls="offcanvasRight"><i class="fas fa-filter mr-1"></i> Filter
                                     Options</button>
                             </div><br><br>
+                        <div class="col-12">
+                            <hr class="border-dark">
+                        </div>
                              <div class="daily_table">
+                                 <div class="row align-items-center mb-2">
+                                    <div class="col-6">
+                                        <div class="form-check">
+                                            <input type="checkbox" class="form-check-input" id="selectAllOt">
+                                            <label class="form-check-label" for="selectAllOt">Select All Records</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-6 text-right">
+                                        <button type="button" id="delete_selected" class="btn btn-danger btn-sm px-3">
+                                            <i class="far fa-trash-alt mr-1"></i> Delete Selected
+                                        </button>
+                                    </div>
+                                </div>
                                  <table class="table table-striped table-bordered table-sm small nowrap w-100" id="ot_report_dt">
                                      <thead>
                                          <tr id="dt_head">
@@ -186,7 +202,9 @@
                     $('.month_table').css('display','none');
                     $('.daily_table').css('display','block');
 
-                    $('#dt_head').html('<th>ETF NO</th> ' +
+                    $('#dt_head').html(
+                        '<th class="no-export"></th>' +
+                        '<th>ETF NO</th> ' +
                         '<th>EMP NAME</th>' +
                         '<th>DATE</th> ' +
                         '<th>FROM</th> ' +
@@ -208,7 +226,7 @@
                     $('#ot_report_dt').DataTable({
                         "columnDefs": [
                             {
-                                "targets": -3,
+                                "targets": [0, -4],
                                 "orderable": false
                             }
                         ],
@@ -220,6 +238,7 @@
                                 className: 'btn btn-success btn-sm',
                                 title: 'Approved OT  Information',
                                 text: '<i class="fas fa-file-csv mr-2"></i> CSV',
+                                exportOptions: { columns: ':not(.no-export)' },
                             },
                             { 
                                 extend: 'pdf', 
@@ -228,6 +247,7 @@
                                 text: '<i class="fas fa-file-pdf mr-2"></i> PDF',
                                 orientation: 'landscape', 
                                 pageSize: 'legal', 
+                                exportOptions: { columns: ':not(.no-export)' },
                                 customize: function(doc) {
                                     doc.content[1].table.widths = Array(doc.content[1].table.body[0].length + 1).join('*').split('');
                                 }
@@ -237,6 +257,7 @@
                                 title: 'Approved OT  Information',
                                 className: 'btn btn-primary btn-sm',
                                 text: '<i class="fas fa-print mr-2"></i> Print',
+                                exportOptions: { columns: ':not(.no-export)' },
                                 customize: function(win) {
                                     $(win.document.body).find('table')
                                         .addClass('compact')
@@ -261,6 +282,15 @@
                         },
 
                         columns: [
+                            {
+                                data: 'id',
+                                orderable: false,
+                                searchable: false,
+                                className: 'text-center no-export',
+                                render: function (data) {
+                                    return '<input type="checkbox" class="selectOt" value="' + data + '">';
+                                }
+                            },
                             { data: 'emp_id' },
                             { data: 'employee_display' },
                             { data: 'date' },
@@ -336,7 +366,7 @@
                             // {data: 'action'}
                             {
                                 "targets": -1,
-                                "className": 'text-right',
+                                "className": 'text-right no-export',
                                 "data": null,
                                 "render": function (data, type, full) {
 
@@ -358,8 +388,9 @@
                             }
                         ],
                         "bDestroy": true,
-                        "order": [[ 2, "desc" ]],
+                        "order": [[ 3, "desc" ]],
                          drawCallback: function(settings) {
+                                $('#selectAllOt').prop('checked', false);
                                 $('[data-toggle="tooltip"]').tooltip();
                             }
                     });
@@ -524,6 +555,70 @@
                     });
 
                 }
+            });
+
+            $('#selectAllOt').on('change', function () {
+                $('#ot_report_dt tbody .selectOt').prop('checked', this.checked);
+            });
+
+            $(document).on('change', '#ot_report_dt .selectOt', function () {
+                let total = $('#ot_report_dt tbody .selectOt').length;
+                let checked = $('#ot_report_dt tbody .selectOt:checked').length;
+                $('#selectAllOt').prop('checked', total > 0 && total === checked);
+            });
+
+            $('#delete_selected').on('click', async function () {
+                let btn = $(this);
+                let ids = $('#ot_report_dt tbody .selectOt:checked').map(function () {
+                    return $(this).val();
+                }).get();
+
+                if (ids.length === 0) {
+                    Swal.fire({
+                        position: 'top-end',
+                        icon: 'warning',
+                        title: 'Select Rows to Delete!',
+                        showConfirmButton: false,
+                        timer: 2500
+                    });
+                    return;
+                }
+
+                let r = await Otherconfirmation('You want to remove ' + ids.length + ' record(s)?');
+                if (r !== true) return;
+
+                btn.prop('disabled', true);
+
+                $.ajax({
+                    url: "{{ url('/ot_approved_delete_multiple') }}",
+                    type: 'POST',
+                    dataType: 'json',
+                    data: {
+                        ids: ids,
+                        _token: "{{ csrf_token() }}"
+                    },
+                    success: function (data) {
+                        actionreload(JSON.stringify({
+                            icon: 'fas fa-trash-alt',
+                            title: '',
+                            message: data.msg,
+                            url: '',
+                            target: '_blank',
+                            type: 'danger'
+                        }));
+                    },
+                    error: function (xhr) {
+                        btn.prop('disabled', false);
+                        action(JSON.stringify({
+                            icon: 'fas fa-warning',
+                            title: '',
+                            message: xhr.status === 401 ? 'UnAuthorized' : 'Record Error',
+                            url: '',
+                            target: '_blank',
+                            type: 'danger'
+                        }));
+                    }
+                });
             });
 
         });
