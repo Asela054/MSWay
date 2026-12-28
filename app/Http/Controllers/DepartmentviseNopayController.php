@@ -27,38 +27,47 @@ class DepartmentviseNopayController extends Controller
     }
 
 
-    public function getabsetnopay(Request $request){
+    public function getabsetnopay(Request $request)
+    {
         $permission = Auth::user()->can('Absent-Nopay-list');
         if (!$permission) {
             abort(403);
         }
-        
-        $department=$request->input('department');
-        // $firstDate =  $request->input('from_date');
-        $fromDate =  $request->input('from_date');
+
+        $department = $request->input('department');
+        $fromDate = $request->input('from_date');
         $toDate = $request->input('to_date');
 
         $period = CarbonPeriod::create($fromDate, $toDate)->toArray();
-        
-        // Get accessible employee IDs based on user access rights
-            $userId = Auth::id();
-            $accessibleEmployeeIds = UserHelper::getAccessibleEmployeeIds($userId);
-            
-            // Return empty data if no accessible employees
-            if (empty($accessibleEmployeeIds)) {
-                return response()->json(['data' => []]);
-            }
 
-            $userBranchIds = DB::table('user_has_companies')
+        // Get accessible employee IDs based on user access rights
+        $userId = Auth::id();
+        $accessibleEmployeeIds = UserHelper::getAccessibleEmployeeIds($userId);
+
+        // Return empty data if no accessible employees
+        if (empty($accessibleEmployeeIds)) {
+            return response()->json(['data' => []]);
+        }
+
+        $userBranchIds = DB::table('user_has_companies')
             ->where('user_id', $userId)
             ->pluck('branch_id')
             ->toArray();
 
-
+        // Holiday dates for the selected range
+        $holidays = DB::table('holidays')
+            ->whereDate('date', '>=', $fromDate)
+            ->whereDate('date', '<=', $toDate)
+            ->pluck('date')
+            ->map(function ($date) {
+                return substr($date, 0, 10);
+            })
+            ->flip()
+            ->all();
 
         $datareturn = [];
-        
-         $query = DB::table('employees')
+
+        $query = DB::table('employees')
             ->leftJoin('job_categories', 'job_categories.id', '=', 'employees.job_category_id')
             ->select(
                 'employees.emp_name_with_initial as emp_name',
@@ -76,51 +85,55 @@ class DepartmentviseNopayController extends Controller
                 return $q->whereIn('employees.emp_location', $userBranchIds);
             })
             ->get();
-            
-            foreach ($query as $row) {
-                $empId = $row->empid;
-                $empName = $row->emp_name;
-                $empautoid = $row->emp_autoid;
-                $skipSunday = $row->is_sun_ot_type_as_act == 1;
-                
-                foreach ($period as $date) {
-                    // format('N'): 1 = Monday ... 7 = Sunday
-                    if ($skipSunday && $date->format('N') == 7) {
-                        continue;
-                    }
-                    $firstDate = $date->format('Y-m-d');
 
-                    $attendance = DB::table('attendances')
-                    ->select('attendances.*')
+        foreach ($query as $row) {
+            $empId = $row->empid;
+            $empName = $row->emp_name;
+            $empautoid = $row->emp_autoid;
+            $skipSunday = $row->is_sun_ot_type_as_act == 1;
+
+            foreach ($period as $date) {
+                // format('N'): 1 = Monday ... 7 = Sunday
+                if ($skipSunday && $date->format('N') == 7) {
+                    continue;
+                }
+
+                $firstDate = $date->format('Y-m-d');
+
+                // Skip holidays
+                if (isset($holidays[$firstDate])) {
+                    continue;
+                }
+
+                $attendance = DB::table('attendances')
                     ->where('uid', $empId)
                     ->where('date', $firstDate)
                     ->whereNull('deleted_at')
-                    ->first();
+                    ->exists();
 
-                    if(!$attendance){
-
-                        $leave = DB::table('leaves')
-                        ->select('leaves.*')
-                        ->where('emp_id', $empId)
-                        ->where('leave_from', '<=', $firstDate)
-                        ->where('leave_to', '>=', $firstDate)
-                        ->where('status', 'Approved')
-                        ->first();
-
-                        if(!$leave){
-                            $datareturn[] = [
-                                'empid' => $empId,
-                                'emp_name' => $empName,
-                                'emp_autoid' => $empautoid,
-                                'emp_date' => $firstDate,
-                            ];     
-                        }
-                    }
+                if ($attendance) {
+                    continue;
                 }
-              
-            } 
-            return response()->json([ 'data' => $datareturn ]);
 
+                $leave = DB::table('leaves')
+                    ->where('emp_id', $empId)
+                    ->where('leave_from', '<=', $firstDate)
+                    ->where('leave_to', '>=', $firstDate)
+                    ->where('status', 'Approved')
+                    ->exists();
+
+                if (!$leave) {
+                    $datareturn[] = [
+                        'empid' => $empId,
+                        'emp_name' => $empName,
+                        'emp_autoid' => $empautoid,
+                        'emp_date' => $firstDate,
+                    ];
+                }
+            }
+        }
+
+        return response()->json(['data' => $datareturn]);
     }
 
     public function applyabsentnopay(Request $request)
