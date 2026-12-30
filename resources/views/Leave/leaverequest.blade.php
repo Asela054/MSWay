@@ -488,56 +488,56 @@
 
 
             // calculate leave balance when employee selected
-              $('#employee_f').change(function () {
-                  var _token = $('input[name="_token"]').val();
-                  var leavetype = $('#leavetype').val();
-                  var emp_id = $('#employee_f').val();
-                  var status = $('#employee_f option:selected').data('id');
-                  var fromdate = $('#fromdate').val();
-                  var todate = $('#todate').val();
+            //   $('#employee_f').change(function () {
+            //       var _token = $('input[name="_token"]').val();
+            //       var leavetype = $('#leavetype').val();
+            //       var emp_id = $('#employee_f').val();
+            //       var status = $('#employee_f option:selected').data('id');
+            //       var fromdate = $('#fromdate').val();
+            //       var todate = $('#todate').val();
 
-                  if (leavetype != '' && emp_id != '') {
-                      $.ajax({
-                          url: "getEmployeeLeaveStatus",
-                          method: "POST",
-                          data: {
-                              status: status,
-                              emp_id: emp_id,
-                              leavetype: leavetype,
-                              _token: _token,
-                              fromdate: fromdate,
-                              todate: todate
-                          },
-                            success: function (data) {
-                                $('#annual_total').html(data.total_no_of_annual_leaves);
-                                $('#annual_taken').html(data.total_taken_annual_leaves);
-                                $('#annual_available').html(data.available_no_of_annual_leaves);
+            //       if (leavetype != '' && emp_id != '') {
+            //           $.ajax({
+            //               url: "getEmployeeLeaveStatus",
+            //               method: "POST",
+            //               data: {
+            //                   status: status,
+            //                   emp_id: emp_id,
+            //                   leavetype: leavetype,
+            //                   _token: _token,
+            //                   fromdate: fromdate,
+            //                   todate: todate
+            //               },
+            //                 success: function (data) {
+            //                     $('#annual_total').html(data.total_no_of_annual_leaves);
+            //                     $('#annual_taken').html(data.total_taken_annual_leaves);
+            //                     $('#annual_available').html(data.available_no_of_annual_leaves);
 
-                                $('#casual_total').html(data.total_no_of_casual_leaves);
-                                $('#casual_taken').html(data.total_taken_casual_leaves);
-                                $('#casual_available').html(data.available_no_of_casual_leaves);
+            //                     $('#casual_total').html(data.total_no_of_casual_leaves);
+            //                     $('#casual_taken').html(data.total_taken_casual_leaves);
+            //                     $('#casual_available').html(data.available_no_of_casual_leaves);
 
-                                $('#med_total').html(data.total_no_of_med_leaves);
-                                $('#med_taken').html(data.total_taken_med_leaves);
-                                $('#med_available').html(data.available_no_of_med_leaves);
+            //                     $('#med_total').html(data.total_no_of_med_leaves);
+            //                     $('#med_taken').html(data.total_taken_med_leaves);
+            //                     $('#med_available').html(data.available_no_of_med_leaves);
 
-                                var $body = $('#other_leaves_body').empty();
-                                    $.each(data.other_leaves, function (i, l) {
-                                        var $tr = $('<tr>');
-                                        $('<td>').text(l.name).appendTo($tr);
-                                        $('<td>').text(l.total).appendTo($tr);
-                                        $('<td>').text(l.taken).appendTo($tr);
-                                        $('<td>').text(l.available).appendTo($tr);
-                                        $body.append($tr);
-                                    });
-                            }
-                      });
-                  }
+            //                     var $body = $('#other_leaves_body').empty();
+            //                         $.each(data.other_leaves, function (i, l) {
+            //                             var $tr = $('<tr>');
+            //                             $('<td>').text(l.name).appendTo($tr);
+            //                             $('<td>').text(l.total).appendTo($tr);
+            //                             $('<td>').text(l.taken).appendTo($tr);
+            //                             $('<td>').text(l.available).appendTo($tr);
+            //                             $body.append($tr);
+            //                         });
+            //                 }
+            //           });
+            //       }
 
-              });
+            //   });
 
             // calculate leave balance when date range is selected
-            $('#todate').change(function () {
+            $('#fromdate').change(function () {
                 var _token = $('input[name="_token"]').val();
                 var leavetype = $('#leavetype').val();
                 var emp_id = $('#employee_f').val();

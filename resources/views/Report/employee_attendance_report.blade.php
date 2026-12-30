@@ -194,6 +194,19 @@
             var loading = false;
             var lastEmpId = 0;
 
+            function getRowAttr(rec) {
+                var hasIn = rec.in_time != null && rec.in_time !== '';
+
+                if (hasIn && rec.in_time === rec.out_time) {
+                    return ' class="row-incomplete" style="background-color:#fadbd8;"';
+                }
+                if (rec.leave_type) {
+                    return ' class="row-leave" style="background-color:#d6eaf8;"';
+                }
+                return '';
+            }
+
+
             function loadEmployees() {
                 if (loading) return;
                 loading = true;
@@ -304,7 +317,7 @@
                                                 + '<td>&nbsp;</td><td>&nbsp;</td>'
                                             + '</tr>';
                                         } else if (objattendance[j].in_time == null && objattendance[j].leave_type != '') {
-                                            html += '<tr>'
+                                            html += '<tr' + getRowAttr(objattendance[j]) + '>'
                                                 + '<td>' + objattendance[j].in_date + '</td>'
                                                 + '<td>' + objattendance[j].shift + '</td>'
                                                 + '<td>' + objattendance[j].day_type + '</td>'
@@ -327,7 +340,7 @@
                                                 totDoubleOtMinutes += timeToMinutes(objattendance[j].duration_time);
                                             }
 
-                                            html += '<tr>'
+                                           html += '<tr' + getRowAttr(objattendance[j]) + '>'
                                                 + '<td>' + objattendance[j].in_date + '</td>'
                                                 + '<td>' + objattendance[j].shift + '</td>'
                                                 + '<td>' + objattendance[j].day_type + '</td>'
@@ -470,6 +483,14 @@
                                 data.cell.styles.halign = 'center';
                                 data.cell.styles.lineWidth = 0.5;
                                 data.cell.styles.cellPadding = { top: 3, bottom: 3, left: 3, right: 3 };
+                            }
+                            var tr = data.row.raw && (data.row.raw._element || data.row.raw);
+                            if (tr && tr.classList) {
+                                if (tr.classList.contains('row-incomplete')) {
+                                    data.cell.styles.fillColor = [250, 219, 216];
+                                } else if (tr.classList.contains('row-leave')) {
+                                    data.cell.styles.fillColor = [214, 234, 248];
+                                }
                             }
                         }
                     });
