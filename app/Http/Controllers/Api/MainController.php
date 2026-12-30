@@ -155,7 +155,6 @@ class MainController extends Controller
             'half_short' => 'required',
             'coveringemployee' => 'required',
             'approveby' => 'required',
-            'approveby_2' => 'required',
         ]);
 
         if($validator->fails()){
@@ -251,6 +250,7 @@ class MainController extends Controller
 
         $leave = DB::table('leaves')
             ->select('leave_approv_person', 'leave_approv_person_2')
+            ->whereIN('leave_type',[1,2])
             ->where('emp_id', $empId)
             ->orderBy('id', 'desc')
             ->first();

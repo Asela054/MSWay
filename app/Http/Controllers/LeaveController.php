@@ -473,7 +473,6 @@ class LeaveController extends Controller
             'todate' => '',
             'reson' => '',
             'approveby' => '',
-             'approveby2' => '',
 
         );
 
@@ -535,7 +534,7 @@ class LeaveController extends Controller
             $todate   = $request->input('todate');
             $noOfDays = $request->input('no_of_days');
 
-           if ($cover) {
+            if ($cover) {
                 $coverOnLeave = DB::table('leaves')
                         ->where('emp_id', $cover)
                         ->whereDate('leave_from', '<=', $todate)
@@ -1740,6 +1739,7 @@ class LeaveController extends Controller
     {
         $leave = DB::table('leaves')
             ->select('leave_approv_person', 'leave_approv_person_2')
+            ->whereIN('leave_type',[1,2])
             ->where('emp_id', $empId)
             ->orderBy('id', 'desc')
             ->first();

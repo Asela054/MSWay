@@ -158,9 +158,9 @@
 
                                 <div class="form-row mb-1">
                                     <div class="col-sm-12 col-md-12">
-                                        <label class="small font-weight-bolder text-dark">Covering Employee</label>
+                                        <label class="small font-weight-bolder text-dark">Covering Employee *</label>
                                         <select name="coveringemployee" id="coveringemployee"
-                                            class="form-control form-control-sm">
+                                            class="form-control form-control-sm" required>
                                             <option value="">Select</option>
                                         </select>
                                     </div>
@@ -190,7 +190,7 @@
                                         </select>
                                     </div>
                                     <div class="col-sm-12 col-md-6">
-                                        <label class="small font-weight-bolder text-dark">No of Days</label>
+                                        <label class="small font-weight-bolder text-dark">No of Days *</label>
                                         <input type="number" step="0.01" name="no_of_days" id="no_of_days"
                                             class="form-control form-control-sm" required />
                                     </div>
@@ -207,9 +207,9 @@
                                 </div>
                                 <div class="row">
                                     <div class="col-sm-12 col-md-12">
-                                        <label class="small font-weight-bolder text-dark">Reason</label>
+                                        <label class="small font-weight-bolder text-dark">Reason *</label>
                                         <input type="text" name="reson" id="reson"
-                                            class="form-control form-control-sm" />
+                                            class="form-control form-control-sm" required/>
                                     </div>
                                 </div>
                                  <div class="form-row mb-1">
@@ -740,6 +740,12 @@
             $('#formTitle').on('submit', function (event) {
                 event.preventDefault();
                 var action_url = '';
+                if (!$('#coveringemployee').val()) {
+                    $('#form_result').html('<div class="alert alert-danger">Please select a covering employee.</div>');
+                    $('#coveringemployee').focus();
+                    return false;
+                }
+
                 var $btn = $('#action_button');
                  $btn.prop('disabled', true);
 
