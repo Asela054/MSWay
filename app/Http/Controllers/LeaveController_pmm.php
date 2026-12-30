@@ -282,8 +282,6 @@ class LeaveController_pmm extends Controller
                 'comment' => $request->comment
             );
 
-
-
         }else{
             $form_data = array(
                 'status' => $status,
@@ -291,6 +289,18 @@ class LeaveController_pmm extends Controller
             );
         }
        
+
+        $isFinal = $applevel != 1 || $status == 'Rejected';
+
+        // approver 2 නැත්නම් level 1 approval එකම final
+        if ($applevel == 1 && $status != 'Rejected' && empty($leave->leave_approv_person_2)) {
+            $form_data['status'] = $status;
+            $form_data['comment'] = $request->comment;
+            $form_data['approve_02'] = 1;
+            $form_data['approve_02_time'] = $current_date_time;
+            $form_data['approve_02_by'] = Auth::id();
+            $isFinal = true;
+        }
 
         DB::transaction(function () use ($request, $form_data, $status, $leave) {
             Leave::whereId($request->id)->update($form_data);
@@ -302,18 +312,17 @@ class LeaveController_pmm extends Controller
                     ->increment('total_leave', $leave->no_of_days);
             }
         });
-        
 
         $response = ['success' => $status == 'Rejected' ? 'Leave Rejected' : 'Leave Approved'];
 
-
-        if ($applevel != 1) {
+        if ($isFinal) {
             $response['mail'] = $this->buildLeaveMailData(
                 $leave->fresh(),
                 $status == 'Rejected' ? 'Rejected' : 'Approved',
                 $request->comment
             );
         }
+        
         return response()->json($response);
     }
 
