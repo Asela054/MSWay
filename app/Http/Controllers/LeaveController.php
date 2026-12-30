@@ -959,6 +959,17 @@ class LeaveController extends Controller
             );
         }
        
+        $isFinal = $applevel != 1 || $status == 'Rejected';
+
+        if ($applevel == 1 && $status != 'Rejected' && empty($leave->leave_approv_person_2)) {
+            $form_data['status'] = $status;
+            $form_data['comment'] = $request->comment;
+            $form_data['approve_02'] = 1;
+            $form_data['approve_02_time'] = $current_date_time;
+            $form_data['approve_02_by'] = Auth::id();
+            $isFinal = true;
+        }
+
 
         DB::transaction(function () use ($request, $form_data, $status, $leave) {
             Leave::whereId($request->id)->update($form_data);
@@ -982,7 +993,7 @@ class LeaveController extends Controller
             }
         }
 
-        if ($applevel != 1) {
+        if ($isFinal) {
             $response['mail'] = $this->buildLeaveMailData(
                 $leave->fresh(),
                 $status == 'Rejected' ? 'Rejected' : 'Approved',
@@ -1741,6 +1752,10 @@ class LeaveController extends Controller
             ->select('leave_approv_person', 'leave_approv_person_2')
             ->whereIN('leave_type',[1,2])
             ->where('emp_id', $empId)
+            ->where(function ($q) {
+             $q->where('reson', '!=', 'Leave balance import')
+                    ->orWhereNull('reson');
+            })
             ->orderBy('id', 'desc')
             ->first();
 

@@ -252,6 +252,10 @@ class MainController extends Controller
             ->select('leave_approv_person', 'leave_approv_person_2')
             ->whereIN('leave_type',[1,2])
             ->where('emp_id', $empId)
+            ->where(function ($q) {
+             $q->where('reson', '!=', 'Leave balance import')
+                    ->orWhereNull('reson');
+            })
             ->orderBy('id', 'desc')
             ->first();
 
