@@ -209,109 +209,108 @@ class Leave extends Model
     }
 
 
-
-public function calculateMonthlyLeaveBalance($emp_id, $monthly_allocation, $poya_covering_leave = 0)
-{
-    $currentYear = Carbon::now()->year;
-    $currentMonth = Carbon::now()->month;
-    
-    $remaining_balance = 0;
-    
-    // Start from current month and go backwards
-    for ($month = $currentMonth; $month >= 1; $month--) {
-        // Get month start and end dates
-        $monthStart = Carbon::createFromDate($currentYear, $month, 1)->startOfMonth();
-        $monthEnd   = Carbon::createFromDate($currentYear, $month, 1)->endOfMonth();
+    public function calculateMonthlyLeaveBalance($emp_id, $monthly_allocation, $poya_covering_leave = 0)
+    {
+        $currentYear = Carbon::now()->year;
+        $currentMonth = Carbon::now()->month;
         
-        // Get leaves taken in this month
-        $leaves_taken_in_month = $this->taken_annual_leaves( $emp_id, $monthStart, $monthEnd);
+        $remaining_balance = 0;
         
-        // --- Poya covering bonus ---
-        $poya_bonus = 0;
-        if ($poya_covering_leave == 1) {
-            $poya_bonus = $this->countPoyaWorkedDays($emp_id, $monthStart, $monthEnd);
-        }
-        
-        // Calculate this month's unused leaves and add to balance
-        $remaining_balance += ($monthly_allocation + $poya_bonus - $leaves_taken_in_month);
-        
-        
-        // If employee used the full allocation this month, stop here
-        if ($leaves_taken_in_month >= ($monthly_allocation + $poya_bonus)) {
-            break;
-        }
-    }
-    
-    return $remaining_balance;
-}
-
-   private function countPoyaWorkedDays($emp_id, $monthStart, $monthEnd)
-{
-    $poyaDays = DB::table('holidays')
-        ->where('holiday_type', 1)
-        ->whereBetween('date', [$monthStart->toDateString(), $monthEnd->toDateString()])
-        ->pluck('date')
-        ->map(function($d) { return Carbon::parse($d)->toDateString(); })
-        ->toArray();
-
-    if (empty($poyaDays)) {
-        return 0;
-    }
-
-    $workedCount = DB::table('attendances')
-        ->where('emp_id', $emp_id)
-        ->whereNull('deleted_at')
-        ->where(function($query) use ($poyaDays) {
-            foreach ($poyaDays as $poyaDay) {
-                $query->orWhereDate('date', '=', $poyaDay);
+        // Start from current month and go backwards
+        for ($month = $currentMonth; $month >= 1; $month--) {
+            // Get month start and end dates
+            $monthStart = Carbon::createFromDate($currentYear, $month, 1)->startOfMonth();
+            $monthEnd   = Carbon::createFromDate($currentYear, $month, 1)->endOfMonth();
+            
+            // Get leaves taken in this month
+            $leaves_taken_in_month = $this->taken_annual_leaves( $emp_id, $monthStart, $monthEnd);
+            
+            // --- Poya covering bonus ---
+            $poya_bonus = 0;
+            if ($poya_covering_leave == 1) {
+                $poya_bonus = $this->countPoyaWorkedDays($emp_id, $monthStart, $monthEnd);
             }
-        })
-        ->distinct(DB::raw('DATE(date)'))
-        ->count(DB::raw('DATE(date)'));
+            
+            // Calculate this month's unused leaves and add to balance
+            $remaining_balance += ($monthly_allocation + $poya_bonus - $leaves_taken_in_month);
+            
+            
+            // If employee used the full allocation this month, stop here
+            if ($leaves_taken_in_month >= ($monthly_allocation + $poya_bonus)) {
+                break;
+            }
+        }
+        
+        return $remaining_balance;
+    }
 
-    return $workedCount;
-}
+    private function countPoyaWorkedDays($emp_id, $monthStart, $monthEnd)
+    {
+        $poyaDays = DB::table('holidays')
+            ->where('holiday_type', 1)
+            ->whereBetween('date', [$monthStart->toDateString(), $monthEnd->toDateString()])
+            ->pluck('date')
+            ->map(function($d) { return Carbon::parse($d)->toDateString(); })
+            ->toArray();
 
-public function get_duty_leaves($emp_id, $month ,$closedate){
+        if (empty($poyaDays)) {
+            return 0;
+        }
 
-        $query = DB::table('leaves')
-            ->select(DB::raw('SUM(no_of_days) as total'))
-            ->where('emp_id', '=' , $emp_id)
-            ->where('leave_from', 'like',  $month . '%')
-            ->where('leave_from', '<=', $closedate)
-            ->where('leave_type', '=', '6')
-            ->where('status', '=', 'Approved');
+        $workedCount = DB::table('attendances')
+            ->where('emp_id', $emp_id)
+            ->whereNull('deleted_at')
+            ->where(function($query) use ($poyaDays) {
+                foreach ($poyaDays as $poyaDay) {
+                    $query->orWhereDate('date', '=', $poyaDay);
+                }
+            })
+            ->distinct(DB::raw('DATE(date)'))
+            ->count(DB::raw('DATE(date)'));
 
-        $dutyleaves = $query->get();
-        $total_dutyleaves = (!empty($dutyleaves[0]->total)) ? $dutyleaves[0]->total : 0;
+        return $workedCount;
+    }
 
-        return $total_dutyleaves;
-}
+    public function get_duty_leaves($emp_id, $month ,$closedate){
 
-public function get_dayoff_leaves($emp_id, $month, $closedate)
-{
-    $holidayDates = DB::table('holidays')
-        ->where('date', 'like', $month . '%')
-        ->where('date', '<=', $closedate)
-        ->pluck('date')
-        ->map(function ($d) {
-            return Carbon::parse($d)->format('Y-m-d');
-        })
-        ->toArray();
+            $query = DB::table('leaves')
+                ->select(DB::raw('SUM(no_of_days) as total'))
+                ->where('emp_id', '=' , $emp_id)
+                ->where('leave_from', 'like',  $month . '%')
+                ->where('leave_from', '<=', $closedate)
+                ->where('leave_type', '=', '6')
+                ->where('status', '=', 'Approved');
 
-    $specialShiftCount = DB::table('employee_roster_details')
-        ->where('emp_id', $emp_id)
-        ->where('work_date', 'like', $month . '%')
-        ->where('work_date', '<=', $closedate)
-        ->whereIn('shift_id', [100, 101])
-        ->whereIn('work_date', $holidayDates)
-        ->count();
+            $dutyleaves = $query->get();
+            $total_dutyleaves = (!empty($dutyleaves[0]->total)) ? $dutyleaves[0]->total : 0;
 
-    return $specialShiftCount;
-}
+            return $total_dutyleaves;
+    }
 
-// short leaves - apply for rajapaksha hrm
-  public function taken_short_leaves($emp_id,$from_date,$to_date)
+    public function get_dayoff_leaves($emp_id, $month, $closedate)
+    {
+        $holidayDates = DB::table('holidays')
+            ->where('date', 'like', $month . '%')
+            ->where('date', '<=', $closedate)
+            ->pluck('date')
+            ->map(function ($d) {
+                return Carbon::parse($d)->format('Y-m-d');
+            })
+            ->toArray();
+
+        $specialShiftCount = DB::table('employee_roster_details')
+            ->where('emp_id', $emp_id)
+            ->where('work_date', 'like', $month . '%')
+            ->where('work_date', '<=', $closedate)
+            ->whereIn('shift_id', [100, 101])
+            ->whereIn('work_date', $holidayDates)
+            ->count();
+
+        return $specialShiftCount;
+    }
+
+   // short leaves - apply for rajapaksha hrm
+    public function taken_short_leaves($emp_id,$from_date,$to_date)
     {
         return DB::table('leaves')
         ->where('emp_id', $emp_id)
@@ -323,7 +322,7 @@ public function get_dayoff_leaves($emp_id, $month, $closedate)
     }
 
     // short leaves - apply for rajapaksha hrm
-  public function taken_official_leaves($emp_id,$from_date,$to_date)
+     public function taken_official_leaves($emp_id,$from_date,$to_date)
     {
         return DB::table('leaves')
         ->where('emp_id', $emp_id)
@@ -334,7 +333,7 @@ public function get_dayoff_leaves($emp_id, $month, $closedate)
 
     }
 
-        // Anith leave types walata taken count (weekly / short / official wage)
+    // Anith leave types walata taken count (weekly / short / official wage)
     public function taken_other_leaves($emp_id, $leave_type, $from_date, $to_date)
     {
         $leaves = DB::table('leaves')
@@ -361,4 +360,6 @@ public function get_dayoff_leaves($emp_id, $month, $closedate)
 
         return $total_days;
     }
+
+
 }

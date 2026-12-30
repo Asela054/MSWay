@@ -324,17 +324,35 @@ class LeaveController extends Controller
             $empid = $employee->emp_id;
             $job_categoryid = $employee->job_category_id;
 
-            $formated_from_date = date('Y').'-01-01';
-            $formated_fromto_date = date('Y').'-12-31';
 
-            $current_year_taken_a_l = (new \App\Leave)->taken_annual_leaves($empid, $formated_from_date, $formated_fromto_date);
-            $current_year_taken_c_l = (new \App\Leave)->taken_casual_leaves($empid, $formated_from_date, $formated_fromto_date);
-            $current_year_taken_med = (new \App\Leave)->taken_medical_leaves($empid, $formated_from_date, $formated_fromto_date);
-
-
-            
             $fromdate = $request->fromdate;
             $todate = $request->todate;
+
+            $as_of = empty($fromdate) ? null : Carbon::parse($fromdate);
+
+            $year_start = ($as_of ?? Carbon::now())->copy()->startOfYear()->format('Y-m-d');
+            $year_end   = $as_of ? $as_of->format('Y-m-d') : date('Y').'-12-31';
+
+            $leave = new \App\Leave;
+            $current_year_taken_a_l = $leave->taken_annual_leaves($empid, $year_start, $year_end);
+            $current_year_taken_c_l = $leave->taken_casual_leaves($empid, $year_start, $year_end);
+            $current_year_taken_med = $leave->taken_medical_leaves($empid, $year_start, $year_end);
+
+            // other leaves (monthly): මාසේ මුල ඉඳන් from date එක වෙනකන්
+            $month_from_date = ($as_of ?? Carbon::now())->copy()->startOfMonth()->format('Y-m-d');
+            $month_to_date   = $as_of ? $as_of->format('Y-m-d') : date('Y-m-t');
+
+
+            // $formated_from_date = date('Y').'-01-01';
+            // $formated_fromto_date = date('Y').'-12-31';
+
+            // $current_year_taken_a_l = (new \App\Leave)->taken_annual_leaves($empid, $formated_from_date, $formated_fromto_date);
+            // $current_year_taken_c_l = (new \App\Leave)->taken_casual_leaves($empid, $formated_from_date, $formated_fromto_date);
+            // $current_year_taken_med = (new \App\Leave)->taken_medical_leaves($empid, $formated_from_date, $formated_fromto_date);
+
+
+        
+   
 
             if (empty($fromdate) || empty($todate)) {
                 // Use current month if dates not provided
@@ -1588,7 +1606,15 @@ class LeaveController extends Controller
         $appName = config('app.name');
 
         if ($appName != 'OpmaHRM') {
-            return $this->getFallbackLeaveApprovers($empId);
+             $data = $this->getFallbackLeaveApprovers($empId)->getData(true);
+
+                foreach (['leave_approv_person', 'leave_approv_person_2'] as $key) {
+                    $data[$key.'_name'] = empty($data[$key]) ? null : DB::table('employees')
+                        ->where('emp_id', $data[$key])
+                        ->value('emp_name_with_initial');
+                }
+
+                return response()->json($data);
         }
 
 

@@ -151,6 +151,7 @@ class EmployeetimesheetContrller extends Controller
                             MIN(att.timestamp) AS first_ts,
                             MAX(att.timestamp) AS last_ts,
                             h.work_level AS holiday_work_level,
+                            h.date AS holiday_date,
                             SEC_TO_TIME(ROUND(COALESCE(la.minites_count, 0) * 60)) AS late_min,
                             COALESCE(leave_data.leavename, '') AS leave_type, 
                             ROUND(COALESCE(leave_data.no_of_days, 0), 2) AS leave_days,
@@ -199,6 +200,29 @@ class EmployeetimesheetContrller extends Controller
 
                     // Add the record
                     $rec = isset($record[0]) ? $record[0] : null;
+
+                    if ($rec && !empty($rec->leave_type)) {
+                        $dayOfWeek = Carbon::parse($date)->dayOfWeek;
+
+                        if (!empty($rec->holiday_date)) {
+                            $dayValue = 0;                      // Poya / holiday
+                        } elseif ($dayOfWeek === Carbon::SATURDAY) {
+                            $satType = (int) $employee->is_sat_ot_type_as_act;
+                            $dayValue = $satType === 1 ? 0.5 : ($satType === 2 ? 1 : 0);
+                        } elseif ($dayOfWeek === Carbon::SUNDAY) {
+                            $dayValue = (int) $employee->is_sun_ot_type_as_act === 2 ? 1 : 0;
+                        } else {
+                            $dayValue = 1;
+                        }
+
+                        if ($dayValue == 0) {
+                            $rec->leave_type = '';
+                            $rec->leave_days = 0;
+                        } else {
+                            // half day leave ekak nam 0.5 ma thiyenawa
+                            $rec->leave_days = min($dayValue, (float) $rec->leave_days);
+                        }
+                    }
 
                     if ($rec) {
                         $attendanceRecords[] = $rec;

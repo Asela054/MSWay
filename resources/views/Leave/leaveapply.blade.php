@@ -580,7 +580,7 @@
             
         });
 
-        $('#leavetype').change(function () {
+        $('#fromdate').change(function () {
             var _token = $('input[name="_token"]').val();
             var leavetype = $('#leavetype').val();
             var emp_id = $('#employee_f').val();
@@ -870,16 +870,28 @@
                         url: "LeaveApply/" + id + "/edit",
                         dataType: "json",
                         success: function (data) {
-                            $('#leavetype').val(data.result.leave_type);
+                           $('#leavetype').val(data.result.leave_type);
 
-                            let empOption = $("<option selected></option>").val(data.result.emp_id).text(data.result.employee.emp_name_with_initial);
-                            $('#employee_f').append(empOption).trigger('change');
+                            if (data.result.employee) {
+                                let empOption = $("<option selected></option>").val(data.result.emp_id).text(data.result.employee.emp_name_with_initial);
+                                $('#employee_f').append(empOption).trigger('change');
+                            } else {
+                                $('#employee_f').val(null).trigger('change');
+                            }
 
-                            let coveringemployeeOption = $("<option selected></option>").val(data.result.emp_covering).text(data.result.covering_employee.emp_name_with_initial);
-                            $('#coveringemployee').append(coveringemployeeOption).trigger('change');
+                            if (data.result.covering_employee) {
+                                let coveringemployeeOption = $("<option selected></option>").val(data.result.emp_covering).text(data.result.covering_employee.emp_name_with_initial);
+                                $('#coveringemployee').append(coveringemployeeOption).trigger('change');
+                            } else {
+                                $('#coveringemployee').val(null).trigger('change');
+                            }
 
-                            let approvebyOption = $("<option selected></option>").val(data.result.leave_approv_person).text(data.result.approve_by.emp_name_with_initial);
-                            $('#approveby').append(approvebyOption).trigger('change');
+                            if (data.result.approve_by) {
+                                let approvebyOption = $("<option selected></option>").val(data.result.leave_approv_person).text(data.result.approve_by.emp_name_with_initial);
+                                $('#approveby').append(approvebyOption).trigger('change');
+                            } else {
+                                $('#approveby').val(null).trigger('change');
+                            }
 
                             $('#employee_f').val(data.result.emp_id);
                             $('#fromdate').val(data.result.leave_from);
@@ -899,6 +911,50 @@
                             $('#action_button').val('Edit');
                             $('#action').val('Edit');
                             $('#formModal').modal('show');
+
+
+                            var fromdate = data.result.leave_from;
+                            var todate = data.result.leave_to;
+                            var emp_id = data.result.emp_id;
+                            var leavetype = data.result.leave_type;
+                            var status = $('#employee_f option:selected').data('id');
+                            var _token = $('input[name="_token"]').val();
+
+                            if (leavetype && emp_id && fromdate && todate) {
+                                $.ajax({
+                                    url: "getEmployeeLeaveStatus",
+                                    method: "POST",
+                                    data: {
+                                        status: status,
+                                        emp_id: emp_id,
+                                        leavetype: leavetype,
+                                        _token: _token,
+                                        fromdate: fromdate,
+                                        todate: todate
+                                    },
+                                    success: function (balance) {
+                                        $('#leave_msg').html('');
+
+                                        $('#annual_total').html(balance.total_no_of_annual_leaves);
+                                        $('#annual_taken').html(balance.total_taken_annual_leaves);
+                                        $('#annual_available').html(balance.available_no_of_annual_leaves);
+
+                                        $('#casual_total').html(balance.total_no_of_casual_leaves);
+                                        $('#casual_taken').html(balance.total_taken_casual_leaves);
+                                        $('#casual_available').html(balance.available_no_of_casual_leaves);
+
+                                        $('#med_total').html(balance.total_no_of_med_leaves);
+                                        $('#med_taken').html(balance.total_taken_med_leaves);
+                                        $('#med_available').html(balance.available_no_of_med_leaves);
+
+                                        $('#weekly_total').html(balance.total_no_of_weekly_leaves);
+                                        $('#weekly_taken').html(balance.total_taken_weekly_leaves);
+                                        $('#weekly_available').html(balance.available_no_of_weekly_leaves);
+
+                                        $('#weekly_title').html(balance.other_leaves_title);
+                                    }
+                                });
+                            }
                         }
                     })
                 }
@@ -1200,9 +1256,16 @@
                 if (!res.found) { return; }
 
                 if (res.leave_approv_person) {
+                    if (res.leave_approv_person_name && !$('#approveby option[value="' + res.leave_approv_person + '"]').length) {
+                        $('#approveby').append(new Option(res.leave_approv_person_name, res.leave_approv_person));
+                    }
                     $('#approveby').val(res.leave_approv_person).trigger('change');
                 }
+
                 if (res.leave_approv_person_2) {
+                    if (res.leave_approv_person_2_name && !$('#approveby2 option[value="' + res.leave_approv_person_2 + '"]').length) {
+                        $('#approveby2').append(new Option(res.leave_approv_person_2_name, res.leave_approv_person_2));
+                    }
                     $('#approveby2').val(res.leave_approv_person_2).trigger('change');
                 }
             },

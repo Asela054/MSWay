@@ -576,7 +576,7 @@
             
         });
 
-        $('#leavetype').change(function () {
+        $('#fromdate').change(function () {
             var _token = $('input[name="_token"]').val();
             var leavetype = $('#leavetype').val();
             var emp_id = $('#employee_f').val();
