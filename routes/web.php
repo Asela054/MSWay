@@ -2035,6 +2035,8 @@ Route::get('employee_blacklist', 'EmployeeBlackListController@index')->name('emp
 Route::post('removeBlacklistedEmp', 'EmployeeBlackListController@removeBlacklistedEmp')->name('removeBlacklistedEmp');
 
 
+Route::get('/workrateview' ,'AdministratordashboardController@workrateview')->name('workrateview');
+
 Route::get('/clear-cache', function() {
     Artisan::call('cache:clear');
     Artisan::call('config:clear');
