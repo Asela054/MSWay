@@ -104,4 +104,6 @@
 
   <a role="button" class="btn navbtncolor" href="{{ route('daily_summary_approve') }}" id="dailysummry">Daily Summary Approve<span class="caret"></span></a>
 
+  <a role="button" class="btn navbtncolor" href="{{ route('workrateview') }}" id="workrate">Work Rate View<span class="caret"></span></a>
+
 </div>
