@@ -2018,6 +2018,7 @@ Route::post('roster_attendance_transfer/update', 'Avemaria\RosterAttendanceTrans
 Route::get('roster_attendance_transfer/fetch', 'Avemaria\RosterAttendanceTransferController@fetch')->name('rosterAttendanceTransfer.fetch');
 Route::post('roster_attendance_transfer/store', 'Avemaria\RosterAttendanceTransferController@store')->name('rosterAttendanceTransfer.store');
 /*-- Leave approval levels----*/
+
 Route::get('ApprovalLevel',['uses' => 'LeaveAprLevelController@index', 'as' => 'ApprovalLevel']);
 Route::post('addApprovalLevel',['uses' => 'LeaveAprLevelController@store', 'as' => 'addApprovalLevel']);
 Route::post('ApprovalLevel/update', 'LeaveAprLevelController@update')->name('ApprovalLevel.update');
