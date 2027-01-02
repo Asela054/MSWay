@@ -10,8 +10,10 @@ class LeavepolicyService
 {
     // calculate annual leaves 
 
-     public function calculateAnnualLeaves($empJoinDate, $empId,$jobCategoryId)
+     public function calculateAnnualLeaves($empJoinDate, $empId,$jobCategoryId,$fromdate)
     {
+
+        $current_date = Carbon::parse($fromdate);
 
         $leaves = DB::table('job_categories')->where('id', $jobCategoryId)->first();
 
@@ -29,7 +31,7 @@ class LeavepolicyService
             if($jobleaves && $leaves->annual_leaves > 0){
 
                     $employee_join_date = Carbon::parse($empJoinDate);
-                    $current_date = Carbon::now();
+                  
 
                     // Calculate months of service
                     $months_of_service = $employee_join_date->diffInMonths($current_date);
@@ -151,9 +153,11 @@ class LeavepolicyService
     }
 
     // calculate casual leaves 
-      public function calculateCasualLeaves($empJoinDate, $jobCategoryId)
+      public function calculateCasualLeaves($empJoinDate, $jobCategoryId, $fromdate)
     {
 
+         $current_date = Carbon::parse($fromdate);
+         
          $leaves = DB::table('job_categories')->where('id', $jobCategoryId)->first();
 
          $jobleaves = DB::table('job_category_leaves')->where('job_id', $jobCategoryId)->where('leave_id',2)->first();

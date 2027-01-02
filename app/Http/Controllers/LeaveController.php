@@ -350,10 +350,7 @@ class LeaveController extends Controller
             // $current_year_taken_c_l = (new \App\Leave)->taken_casual_leaves($empid, $formated_from_date, $formated_fromto_date);
             // $current_year_taken_med = (new \App\Leave)->taken_medical_leaves($empid, $formated_from_date, $formated_fromto_date);
 
-
-        
-   
-
+            
             if (empty($fromdate) || empty($todate)) {
                 // Use current month if dates not provided
                 $month_from_date = date('Y-m-01');
@@ -365,12 +362,12 @@ class LeaveController extends Controller
 
             $leave_msg = '';
 
-            $annualData = $this->leavePolicyService->calculateAnnualLeaves($employee->emp_join_date, $employee->emp_id, $job_categoryid);
+            $annualData = $this->leavePolicyService->calculateAnnualLeaves($employee->emp_join_date, $employee->emp_id, $job_categoryid,$fromdate);
             $annual_leaves = $annualData['annual_leaves'];
             $leave_msg = $annualData['leave_msg'];
 
             // casual leave calculation
-            $casual_leaves = $this->leavePolicyService->calculateCasualLeaves($employee->emp_join_date, $job_categoryid);
+            $casual_leaves = $this->leavePolicyService->calculateCasualLeaves($employee->emp_join_date, $job_categoryid,$fromdate);
 
              // medical leave calculation
             $medical_leaves = $this->leavePolicyService->getMedicalLeaves($employee->job_category_id);
@@ -534,27 +531,27 @@ class LeaveController extends Controller
             $todate   = $request->input('todate');
             $noOfDays = $request->input('no_of_days');
 
-            if ($cover) {
-                $coverOnLeave = DB::table('leaves')
-                        ->where('emp_id', $cover)
-                        ->whereDate('leave_from', '<=', $todate)
-                        ->whereDate('leave_to', '>=', $fromdate)
-                        ->whereIn('status', ['Pending', 'Approved'])
-                        ->exists()
-                    || DB::table('leave_request')
-                        ->where('emp_id', $cover)
-                        ->where('from_date', '<=', $todate)
-                        ->where('to_date', '>=', $fromdate)
-                        ->where('status', '!=', 3)
-                        ->where(function ($q) {
-                            $q->whereNull('approve_status')->orWhere('approve_status', '!=', 2);
-                        })
-                        ->exists();
+            // if ($cover) {
+            //     $coverOnLeave = DB::table('leaves')
+            //             ->where('emp_id', $cover)
+            //             ->whereDate('leave_from', '<=', $todate)
+            //             ->whereDate('leave_to', '>=', $fromdate)
+            //             ->whereIn('status', ['Pending', 'Approved'])
+            //             ->exists()
+            //         || DB::table('leave_request')
+            //             ->where('emp_id', $cover)
+            //             ->where('from_date', '<=', $todate)
+            //             ->where('to_date', '>=', $fromdate)
+            //             ->where('status', '!=', 3)
+            //             ->where(function ($q) {
+            //                 $q->whereNull('approve_status')->orWhere('approve_status', '!=', 2);
+            //             })
+            //             ->exists();
 
-                if ($coverOnLeave) {
-                    return response()->json(['errors' => 'The covering employee has leave on this date.']);
-                }
-            }
+            //     if ($coverOnLeave) {
+            //         return response()->json(['errors' => 'The covering employee has leave on this date.']);
+            //     }
+            // }
 
 
         $leave = new Leave;
