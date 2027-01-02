@@ -259,6 +259,8 @@ class LeaveTypeController extends Controller
             $formated_from_date = date('Y').'-01-01';
             $formated_fromto_date = date('Y').'-12-31';
 
+            $fromdate = Carbon::now();
+
            $current_year_taken_a_l = (new \App\Leave)->taken_annual_leaves($empid, $formated_from_date, $formated_fromto_date);
 
            $current_year_taken_c_l = (new \App\Leave)->taken_casual_leaves($empid, $formated_from_date, $formated_fromto_date);
@@ -266,11 +268,11 @@ class LeaveTypeController extends Controller
            $leave_msg = '';
 
 
-            $annualData = $this->leavePolicyService->calculateAnnualLeaves($employee->emp_join_date, $employee->emp_id, $job_categoryid);
+            $annualData = $this->leavePolicyService->calculateAnnualLeaves($employee->emp_join_date, $employee->emp_id, $job_categoryid, $fromdate);
             $annual_leaves = $annualData['annual_leaves'];
             $leave_msg = $annualData['leave_msg'];
 
-            $casual_leaves = $this->leavePolicyService->calculateCasualLeaves($employee->emp_join_date, $job_categoryid);
+            $casual_leaves = $this->leavePolicyService->calculateCasualLeaves($employee->emp_join_date, $job_categoryid, $fromdate);
 
 
             $total_no_of_annual_leaves = $annual_leaves;

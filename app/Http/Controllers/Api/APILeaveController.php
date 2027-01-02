@@ -85,6 +85,7 @@ class APILeaveController extends Controller
         $empid = $employee->emp_id;
         $job_categoryid = $employee->job_category_id;
 
+        $fromdate = Carbon::now();
 
         $formated_from_date = date('Y').'-01-01';
         $formated_fromto_date = date('Y').'-12-31';
@@ -97,11 +98,11 @@ class APILeaveController extends Controller
 
          $leave_msg = '';
 
-        $annualData = $this->leavePolicyService->calculateAnnualLeaves($employee->emp_join_date, $employee->emp_id, $job_categoryid);
+        $annualData = $this->leavePolicyService->calculateAnnualLeaves($employee->emp_join_date, $employee->emp_id, $job_categoryid, $fromdate);
         $annual_leaves = $annualData['annual_leaves'];
         $leave_msg = $annualData['leave_msg'];
 
-        $casual_leaves = $this->leavePolicyService->calculateCasualLeaves($employee->emp_join_date, $job_categoryid);
+        $casual_leaves = $this->leavePolicyService->calculateCasualLeaves($employee->emp_join_date, $job_categoryid, $fromdate);
 
          // medical leave calculation
         $medical_leaves = $this->leavePolicyService->getMedicalLeaves($employee->job_category_id);
